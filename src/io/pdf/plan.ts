@@ -480,9 +480,9 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   if (!alle.length) return y0;
   const minX = Math.min(...alle.map((p) => p.x)), maxX = Math.max(...alle.map((p) => p.x));
   const minY = Math.min(...alle.map((p) => p.y)), maxY = Math.max(...alle.map((p) => p.y));
-  const rand = 4, bw = b - 2 * rand, bh = h - 4 - 2 * rand - 4;
+  const rand = 4, bw = b - 2 * rand, bh = h - 4 - 2 * rand - 5;
   const k = Math.min(bw / Math.max(maxX - minX, 1e-6), bh / Math.max(maxY - minY, 1e-6));
-  const ox = x0 + rand + (bw - (maxX - minX) * k) / 2, oy = y0 + rand + (bh - (maxY - minY) * k) / 2;
+  const ox = x0 + rand + (bw - (maxX - minX) * k) / 2, oy = y0 + rand + 1 + (bh - (maxY - minY) * k) / 2;
   const sp2 = (p: { x: number; y: number }) => ({ x: ox + (p.x - minX) * k, y: oy + (p.y - minY) * k });
   // Farbe wie im Plan: Einzugsfläche, in der der Facettenschwerpunkt liegt
   const farbeVon = (f: { outer: readonly { x: number; y: number }[]; dicke?: number; zusatzlagen?: number }): string => {
@@ -497,7 +497,7 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
     r.forEach((a, n) => { if (daemm || !i.f.stumm?.[n]) s.linie([a, r[(n + 1) % r.length]!], { breite: LW.fein }); });
     for (const h of i.ringe.slice(1)) { const q = h.map(sp2); s.linie(q, { breite: LW.fein, zu: true }); }
   }
-  s.text(daemm ? `Überhöhung ${UE}×, Farbe = Dämmdicke, nicht maßstäblich` : `Überhöhung ${UE}×, nicht maßstäblich`, x0 + 1, y0 + 2.4, { groesse: T.klein });
+  s.text(daemm ? `Überhöhung ${UE}×, Farbe = Dämmdicke, nicht maßstäblich` : `Überhöhung ${UE}×, nicht maßstäblich`, x0 + 1, y0 + 1.6, { groesse: T.klein });
   return y0;
 }
 

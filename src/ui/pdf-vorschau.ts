@@ -66,12 +66,12 @@ export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl 
     opt.append(lab, zeile);
   }
   opt.append(mk("div", "panel-title", "3D-Übersicht im Plankopf"));
-  const dreiD = mk("select"); dreiD.dataset.k = "export-3d";
+  const dreiD = mk("select"); dreiD.dataset.k = "export-3d"; dreiD.style.width = "100%";
   for (const [v, t] of [["gefaelle", "Gefälle (Einzugsflächen)"], ["daemm", "Dämmplan (Dämmdicke)"], ["aus", "Keine 3D-Übersicht"]] as const) {
     const o = mk("option", "", t); o.value = v; o.selected = v === wahl.uebersicht3d; dreiD.append(o);
   }
   dreiD.addEventListener("change", () => { wahl.uebersicht3d = dreiD.value as Uebersicht3d; neu(); });
-  const dreiDLabel = mk("label", "field"); dreiDLabel.append(mk("span", "", "Version (wird in den Kasten eingepasst)"), dreiD);
+  const dreiDLabel = mk("label", "field"); dreiDLabel.append(mk("span", "", "Darstellung"), dreiD);
   opt.append(dreiDLabel);
   const blattWahl = mk("select"); blattWahl.dataset.k = "export-blatt"; blattWahl.hidden = true;
   blattWahl.addEventListener("change", () => { zeigeBlatt(Number(blattWahl.value)).catch(() => { /* Vorschau-Fehler nicht kritisch */ }); });
