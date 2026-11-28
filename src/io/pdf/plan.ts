@@ -479,7 +479,7 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   if (!alle.length) return y0;
   const minX = Math.min(...alle.map((p) => p.x)), maxX = Math.max(...alle.map((p) => p.x));
   const minY = Math.min(...alle.map((p) => p.y)), maxY = Math.max(...alle.map((p) => p.y));
-  const rand = 4, bw = b - 2 * rand, bh = h - 4 - 2 * rand - 5;
+  const rand = 6, bw = b - 2 * rand, bh = h - 4 - 2 * rand - 4;
   const k = Math.min(bw / Math.max(maxX - minX, 1e-6), bh / Math.max(maxY - minY, 1e-6));
   const ox = x0 + rand + (bw - (maxX - minX) * k) / 2, oy = y0 + rand + 1 + (bh - (maxY - minY) * k) / 2;
   const sp2 = (p: { x: number; y: number }) => ({ x: ox + (p.x - minX) * k, y: oy + (p.y - minY) * k });
@@ -522,7 +522,9 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
         if (belegt.some((o) => Math.abs(o.x - q.x) < 7 && Math.abs(o.y - q.y) < 2.6)) continue;
         belegt.push(q);
         s.kreis(q, 0.4, { fuell: "#000000", breite: 0 });
-        s.text(zahl((g.daemmung.tiefpunktDicke + (m.kote - z0) * 1000) / 10, 1), q.x, q.y + 0.9, { groesse: 2.2, anker: "m", fett: true });
+        const t = zahl((g.daemmung.tiefpunktDicke + (m.kote - z0) * 1000) / 10, 1);
+        for (const [dx, dy] of [[-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.3], [-0.22, -0.22], [0.22, 0.22], [-0.22, 0.22], [0.22, -0.22]] as const) s.text(t, q.x + dx, q.y + 0.9 + dy, { groesse: 2.2, anker: "m", fett: true, farbe: "#FFFFFF" }); // Halo
+        s.text(t, q.x, q.y + 0.9, { groesse: 2.2, anker: "m", fett: true });
       }
     }
   }
