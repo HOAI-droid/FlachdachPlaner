@@ -4,7 +4,7 @@
  * Reine Funktion von Modell und Ergebnissen; keine UI-Farben.
  */
 import {
-  anschlussLabel, anschlussStatus, attikaStreifen, dickeAn, dickeRaster, kotenMarken, meshDach, meshDaemmung, pointInPolygon, pfeilLage, plattenDaemmdicke, polygonCentroid, verletzteKoten,
+  anschlussLabel, anschlussStatus, attikaStreifen, dickeAn, dickeRaster, kotenMarken, meshDach, hoeheDachflaeche, pointInPolygon, pfeilLage, plattenDaemmdicke, polygonCentroid, verletzteKoten,
   type Anschluss, type Befund, type CatchmentResult, type Dachflaeche, type Entwaesserung, type InsulationLayout, type Notwasserstand, type ProjectModel, type SlopeResult, type Vec2,
 } from "../../core/index";
 import { PdfDokument, textBreite, type PdfBild, type PdfSeite, type Punkt } from "./pdf";
@@ -466,8 +466,7 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   const x0 = SEITE.x0, b = SEITE.x1 - SEITE.x0, y0 = y1 - h, UE = 5;
   const daemm = e.uebersicht3d === "daemm" && e.plan !== null;
   s.text(daemm ? "Übersicht 3D · Dämmplan" : "Übersicht 3D · Gefälle", x0, y1 - 1, { groesse: T.normal, fett: true });
-  const flaechen = daemm ? meshDaemmung(e.slope, e.plan!, UE).filter((f) => f.art === "platte") : meshDach(e.slope, UE).filter((f) => f.art === "dach");
-  const dd = flaechen.map((f) => f.dicke ?? 0), dMin = Math.min(...dd), dMax = Math.max(...dd);
+  const flaechen = meshDach(e.slope, UE).filter((f) => f.art === "dach");
   const yaw = 0.6, pitch = 0.9, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const pr = (p: { x: number; y: number; z: number }) => { const rx = p.x * cy - p.y * sy, ry = p.x * sy + p.y * cy; return { x: rx, y: p.z * cp + ry * sp, t: ry * cp - p.z * sp }; };
   const items = flaechen.map((f) => {
@@ -485,8 +484,8 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   const ox = x0 + rand + (bw - (maxX - minX) * k) / 2, oy = y0 + rand + 1 + (bh - (maxY - minY) * k) / 2;
   const sp2 = (p: { x: number; y: number }) => ({ x: ox + (p.x - minX) * k, y: oy + (p.y - minY) * k });
   // Farbe wie im Plan: Einzugsfläche, in der der Facettenschwerpunkt liegt
-  const farbeVon = (f: { outer: readonly { x: number; y: number }[]; dicke?: number; zusatzlagen?: number }): string => {
-    if (daemm) return (f.zusatzlagen ?? 0) > 0 ? "#F6DF7A" : tint("#2F6F9F", 0.12 + 0.5 * (dMax > dMin ? ((f.dicke ?? 0) - dMin) / (dMax - dMin) : 0));
+  const farbeVon = (f: { outer: readonly { x: number; y: number }[]; gruppe: number }): string => {
+    if (daemm) return tint(e.farbe(f.gruppe), 0.6); // wie die 3D-Ansicht: Farbe je Ablauf
     const c = { x: f.outer.reduce((a, p) => a + p.x, 0) / f.outer.length, y: f.outer.reduce((a, p) => a + p.y, 0) / f.outer.length };
     const t = e.catchments.flaechen.find((q) => q.polygone.some((pg) => pointInPolygon(c, pg) !== "outside"));
     return tint(e.farbe(t ? t.farbe : 0), 0.25);
@@ -494,10 +493,40 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   for (const i of items.sort((a, c) => c.t - a.t)) {
     s.flaeche(i.ringe.map((r) => r.map(sp2)), { fuell: farbeVon(i.f), breite: 0 });
     const r = (i.ringe[0] ?? []).map(sp2);
-    r.forEach((a, n) => { if (daemm || !i.f.stumm?.[n]) s.linie([a, r[(n + 1) % r.length]!], { breite: LW.fein }); });
+    r.forEach((a, n) => { if (!i.f.stumm?.[n]) s.linie([a, r[(n + 1) % r.length]!], { breite: LW.fein }); });
     for (const h of i.ringe.slice(1)) { const q = h.map(sp2); s.linie(q, { breite: LW.fein, zu: true }); }
   }
-  s.text(daemm ? `Überhöhung ${UE}×, Farbe = Dämmdicke, nicht maßstäblich` : `Überhöhung ${UE}×, nicht maßstäblich`, x0 + 1, y0 + 1.6, { groesse: T.klein });
+  if (daemm) {
+    // Plattenfugen quer zur Gefällerichtung (wie in der 3D-Ansicht)
+    for (const d of e.plan!.dachflaechen) {
+      const g = e.slope.dachflaechen.find((x) => x.dachflaecheId === d.dachflaecheId);
+      if (!g) continue;
+      const z0 = g.tiefpunkt?.kote ?? 0, pt = (v: { x: number; y: number }) => sp2(pr({ x: v.x, y: v.y, z: z0 + (hoeheDachflaeche(g, v) - z0) * UE }));
+      for (const p of d.platten) {
+        const gl = Math.hypot(p.dicke.a, p.dicke.b);
+        if (gl < 1e-9) continue;
+        for (const ring of [p.polygon.outer, ...p.polygon.holes]) ring.forEach((a, n) => {
+          const c = ring[(n + 1) % ring.length]!, dx = c.x - a.x, dy = c.y - a.y, l = Math.hypot(dx, dy);
+          if (l < 1e-6 || Math.abs((dx * p.dicke.a + dy * p.dicke.b) / (l * gl)) > 0.1) return;
+          s.linie([pt(a), pt(c)], { breite: LW.fein });
+        });
+      }
+    }
+    // Dämmdicken (cm) an Ecken, HP/TP und Abläufen; zu dicht liegende Marken entfallen
+    const belegt: { x: number; y: number }[] = [];
+    for (const g of e.slope.dachflaechen) {
+      if (!g.daemmung || !g.tiefpunkt) continue;
+      const z0 = g.tiefpunkt.kote;
+      for (const m of kotenMarken([g])) {
+        const q = sp2(pr({ x: m.position.x, y: m.position.y, z: z0 + (m.kote - z0) * UE }));
+        if (belegt.some((o) => Math.abs(o.x - q.x) < 7 && Math.abs(o.y - q.y) < 2.6)) continue;
+        belegt.push(q);
+        s.kreis(q, 0.4, { fuell: "#000000", breite: 0 });
+        s.text(zahl((g.daemmung.tiefpunktDicke + (m.kote - z0) * 1000) / 10, 1), q.x, q.y + 0.9, { groesse: 2.2, anker: "m", fett: true });
+      }
+    }
+  }
+  s.text(daemm ? `Überhöhung ${UE}×, Dämmdicke in cm, nicht maßstäblich` : `Überhöhung ${UE}×, nicht maßstäblich`, x0 + 1, y0 + 1.6, { groesse: T.klein });
   return y0;
 }
 
