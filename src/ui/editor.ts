@@ -50,7 +50,7 @@ const HINWEIS: Record<WerkzeugId, string> = {
   dachreiter: "Auf eine Kante der Dachkontur klicken. Der Dachreiter wird dort zentriert.",
   les: "Anfang (tiefer Punkt, z gilt dort) und Ende der Linienentwässerung klicken.",
   trennen: "Breite eingeben, dann Anfang und Ende der Trennlinie klicken. Die Dachfläche wird wie durch eine durchlaufende Attika in zwei Flächen geteilt.",
-  measure: "Mit PDF-Unterlage: zwei Punkte klicken, dann bekannte Strecke eingeben.",
+  measure: "Mit PDF-Planunterlage: zwei Punkte klicken, dann bekannte Strecke eingeben.",
 };
 
 const css = (n: string, fb: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
@@ -181,12 +181,12 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
   let kante: ReturnType<typeof kantenTreffer> = null;
   let kal: { p1?: Vec2; p2?: Vec2 } = {};
   let meldung: string | null = null;
-  /** Originalbytes der geladenen Unterlage (nur im Speicher; für optionales Einbetten). */
+  /** Originalbytes der geladenen Planunterlage (nur im Speicher; für optionales Einbetten). */
   let unterlageBytes: ArrayBuffer | null = null;
-  /** Ursprungspfad der Unterlage (nur Desktop-App, wo der Öffnen-Dialog Pfade liefert). */
+  /** Ursprungspfad der Planunterlage (nur Desktop-App, wo der Öffnen-Dialog Pfade liefert). */
   let unterlagePfad: string | null = null;
   let einbetten = false;
-  /** Einbetten wurde in dieser Sitzung bereits entschieden (Rückfrage beim Speichern erscheint nur einmal je Unterlage). */
+  /** Einbetten wurde in dieser Sitzung bereits entschieden (Rückfrage beim Speichern erscheint nur einmal je Planunterlage). */
   let einbettenEntschieden = false;
   /** Verweis aus geöffnetem Projekt, dessen Datei noch erneut gewählt werden muss. */
   let offeneUnterlage: ProjectModel["unterlage"] = null;
@@ -301,7 +301,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
   /** Undo/Redo stellt auch die damals aktive Variante her (Ansicht springt dorthin, wo der Schritt geschah). */
   const springe = (neu: Verlauf<Projekt>) => {
     const vorher = verlauf.aktuell.aktiveVariante;
-    verlauf = neu; unterlageInsModell(); pruefeAuswahl(); // Unterlage ist kein Undo-Schritt: der Editorstand gilt weiter
+    verlauf = neu; unterlageInsModell(); pruefeAuswahl(); // Planunterlage ist kein Undo-Schritt: der Editorstand gilt weiter
     if (verlauf.aktuell.aktiveVariante !== vorher) { tausch = null; kal = {}; z = neuerZustand(); vergissErfasste(); projektMeldung = `Variante „${variantenListe(verlauf.aktuell).find((v) => v.aktiv)?.name ?? ""}“ aktiv.`; }
     refresh();
   };
@@ -325,8 +325,8 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
     return ds.find((d) => d.id === auswahl?.dachId) ?? (ds.length === 1 ? ds[0]! : null);
   }
 
-  // ---------- Unterlage ----------
-  /** Modelleintrag ohne Verlauf (Unterlage ist keine Zeichenaktion). */
+  // ---------- Planunterlage ----------
+  /** Modelleintrag ohne Verlauf (Planunterlage ist keine Zeichenaktion). */
   function unterlageInsModell() {
     const u = unterlage;
     let eintrag = null;
@@ -358,7 +358,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
         const t = ausPasspunkten(ref.passpunkte);
         if (t && u.kalibrierung) u.kalibrierung.set(t);
         else if (t && u.ausrichtung) u.ausrichtung.set(t);
-      } else if (ref) meldung = `Die Datei „${u.name}“ weicht von der gespeicherten Unterlage ab (Prüfsumme). Bitte Maßstab/Ausrichtung prüfen.`;
+      } else if (ref) meldung = `Die Datei „${u.name}“ weicht von der gespeicherten Planunterlage ab (Prüfsumme). Bitte Maßstab/Ausrichtung prüfen.`;
       unterlageInsModell();
       stage.setLayer("unterlage", u.draw);
       const b = u.bounds();
@@ -378,7 +378,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       unterlage = u; unterlageBytes = bytes; einbettenEntschieden = false; offeneUnterlage = null; meldung = null; kal = {};
       unterlageInsModell(); stage.setLayer("unterlage", u.draw);
       tausch = alt && u.art === "dxf" ? { alt, belassen: new Set(), toleranz: TOLERANZ_STANDARD, pass: [0, 0, 0, 0, 0, 0, 0, 0] } : null;
-      if (!tausch) meldung = "Unterlage ersetzt. Abweichungsprüfung nur zwischen zwei DXF-Dateien möglich.";
+      if (!tausch) meldung = "Planunterlage ersetzt. Abweichungsprüfung nur zwischen zwei DXF-Dateien möglich.";
     } catch (e) { meldung = `Datei konnte nicht gelesen werden: ${e instanceof Error ? e.message : String(e)}`; }
     refresh();
   }
@@ -400,7 +400,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
     if (!tausch) return;
     const t = tausch;
     const box = el("div", "pad abweichungen");
-    box.append(el("div", "note", "Unterlage ausgetauscht: Abweichungen (Koordinaten in m)"));
+    box.append(el("div", "note", "Planunterlage ausgetauscht: Abweichungen (Koordinaten in m)"));
     const al = el("details", "ausrichtung"); al.append(el("summary", "", "Ausrichtung (zwei Passpunkte)"));
     const namen = ["Neu 1 x", "Neu 1 y", "Alt 1 x", "Alt 1 y", "Neu 2 x", "Neu 2 y", "Alt 2 x", "Alt 2 y"];
     namen.forEach((n, i) => al.append(feld(n, zahl(t.pass[i]!, 3), `pass${i}`, (v) => { t.pass[i] = v; }, "m")));
@@ -467,22 +467,30 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
         const { eingebettet } = await packeUnterlage(unterlageBytes, "dxf", undefined);
         return { ...m, unterlage: { ...ohnePfad, eingebettet } };
       }
-      throw new Error("Unterlage konnte nicht eingebettet werden.");
+      throw new Error("Planunterlage konnte nicht eingebettet werden.");
     }
   }
-  /** Beim Speichern mit Unterlage: einbetten oder nur auf den Ursprungspfad verweisen? false = abgebrochen. */
+  /** Speichern-Dialog mit Planunterlage: Haken „einbetten“ (sonst nur Verweis auf den Ursprungspfad). false = abgebrochen. */
   async function frageEinbetten(): Promise<boolean> {
     const u = modell().unterlage;
-    if (!u || !unterlageBytes || einbettenEntschieden) return true;
+    if (!u || !unterlageBytes) return true;
     const pdf = u.art === "pdf";
+    const lab = el("label", "check-row");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = einbettenEntschieden ? einbetten : true; cb.dataset.k = "einbetten";
+    const hinweis = el("div", "note");
+    const zeigeHinweis = () => { hinweis.textContent = cb.checked
+      ? "Die Planunterlage steckt komprimiert in der Projektdatei; das Projekt öffnet auch ohne die Originaldatei vollständig."
+      : "Nur Verweis: Beim Öffnen wird die Originaldatei am gleichen Ort gesucht."; };
+    cb.addEventListener("change", zeigeHinweis); zeigeHinweis();
+    lab.append(cb, el("span", "", `Planunterlage einbetten: ${pdf ? `PDF (nur Seite ${u.seite ?? 1})` : "DXF"} „${u.dateiname}“`));
+    const inhalt = el("div", "einbetten"); inhalt.append(lab, hinweis);
     const d = oeffneDialog({
-      titel: "Unterlage in die Projektdatei einbetten?",
-      text: `${pdf ? `PDF (nur Seite ${u.seite ?? 1})` : "DXF"} „${u.dateiname}“ wird komprimiert in die Projektdatei geschrieben, damit das Projekt auch ohne die Originaldatei vollständig öffnet. Ohne Einbetten bleibt nur der Verweis auf den Ursprungspfad.`,
-      knoepfe: [{ id: "abbrechen", label: "Abbrechen" }, { id: "verweis", label: "Nur verweisen" }, { id: "einbetten", label: "Einbetten", primaer: true }], abbruchId: "abbrechen",
+      titel: "Projekt speichern", inhalt,
+      knoepfe: [{ id: "abbrechen", label: "Abbrechen" }, { id: "speichern", label: "Speichern …", primaer: true }], abbruchId: "abbrechen",
     });
     const a = await d.ergebnis;
-    if (a === "abbrechen") return false;
-    einbetten = a === "einbetten"; einbettenEntschieden = true;
+    if (a !== "speichern") return false;
+    einbetten = cb.checked; einbettenEntschieden = true;
     return true;
   }
   async function speichereProjekt(): Promise<boolean> {
@@ -509,7 +517,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       offeneUnterlage = u;
       let bytes: Uint8Array<ArrayBuffer>;
       try { bytes = await entpackeUnterlage(u.eingebettet); }
-      catch { projektMeldung += ` Eingebettete Unterlage „${u.dateiname}“ ist beschädigt: bitte Datei erneut wählen.`; refresh(); return; }
+      catch { projektMeldung += ` Eingebettete Planunterlage „${u.dateiname}“ ist beschädigt: bitte Datei erneut wählen.`; refresh(); return; }
       unterlageBytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer; // Rückfall: Daten bleiben erhalten, falls das Laden scheitert
       await ladeDatei(new File([bytes], u.dateiname), true);
       einbetten = true; einbettenEntschieden = true;
@@ -519,14 +527,14 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       const endungOk = !!u.quellpfad && u.quellpfad.toLowerCase().endsWith(`.${u.art}`);
       const bytes = endungOk && istTauri() ? await leseDatei(u.quellpfad!).catch(() => null) : null;
       const summeOk = !!bytes && (!u.pruefsumme || (await sha256(bytes.buffer as ArrayBuffer)) === u.pruefsumme.wert);
-      if (bytes && !summeOk) projektMeldung += ` Datei unter ${u.quellpfad} weicht von der gespeicherten Unterlage „${u.dateiname}“ ab und wurde nicht geladen: bitte Datei erneut wählen.`;
+      if (bytes && !summeOk) projektMeldung += ` Datei unter ${u.quellpfad} weicht von der gespeicherten Planunterlage „${u.dateiname}“ ab und wurde nicht geladen: bitte Datei erneut wählen.`;
       else if (bytes) {
         unterlagePfad = u.quellpfad ?? null;
         await ladeDatei(new File([bytes], u.dateiname), true);
-        projektMeldung += ` Unterlage „${u.dateiname}“ vom Ursprungspfad geladen.`;
+        projektMeldung += ` Planunterlage „${u.dateiname}“ vom Ursprungspfad geladen.`;
       } else projektMeldung += u.quellpfad
-        ? ` Unterlage „${u.dateiname}“ nicht gefunden unter ${u.quellpfad}: bitte Datei erneut wählen.`
-        : ` Unterlage „${u.dateiname}“ ist nur verknüpft: bitte Datei erneut wählen.`;
+        ? ` Planunterlage „${u.dateiname}“ nicht gefunden unter ${u.quellpfad}: bitte Datei erneut wählen.`
+        : ` Planunterlage „${u.dateiname}“ ist nur verknüpft: bitte Datei erneut wählen.`;
     }
     refresh();
   }
@@ -575,8 +583,8 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
     pdfLaeuft = true;
     try { await exportierePdfJetzt(); } finally { pdfLaeuft = false; }
   }
-  /** Zuletzt gewählte Unterlage-Einstellung des PDF-Exports (gilt für die Sitzung). */
-  const pdfUnterlage = { an: false, deckkraft: 0.35 };
+  /** Zuletzt gewählte Planunterlage-Einstellung des PDF-Exports (gilt für die Sitzung). */
+  const pdfUnterlage: { an: boolean; deckkraft: number; dreiD: VorschauWahl["uebersicht3d"] } = { an: false, deckkraft: 0.35, dreiD: "gefaelle" };
   async function exportierePdfJetzt() {
     const pr = aktuellesProjekt();
     const liste = variantenListe(pr);
@@ -591,16 +599,17 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       for (const id of w.ids) {
         const name = liste.find((v) => v.id === id)?.name ?? id;
         const t = baueExportEingabe(modellFuerVariante(pr, id), name, datum, regelwerk, mehrere);
-        if (t) teile.push(u ? { eingabe: { ...t.eingabe, unterlage: u } } : t); else leer.push(name);
+        if (t) teile.push({ eingabe: { ...t.eingabe, ...(u ? { unterlage: u } : {}), uebersicht3d: w.uebersicht3d } }); else leer.push(name);
       }
       return teile.length === 0 ? null : { ...baueVariantenPdf(teile), anzahl: teile.length, leer };
     };
     const wahl = await zeigePdfVorschau({
       liste, unterlageName: unterlage ? unterlage.name : null,
-      start: { ids: [pr.aktiveVariante], unterlage: pdfUnterlage.an, deckkraft: pdfUnterlage.deckkraft },
+      start: { ids: [pr.aktiveVariante], unterlage: pdfUnterlage.an, deckkraft: pdfUnterlage.deckkraft, uebersicht3d: pdfUnterlage.dreiD },
       baue: async (w) => (await erzeuge(w))?.bytes ?? null,
     });
     if (!wahl) return;
+    pdfUnterlage.dreiD = wahl.uebersicht3d;
     if (unterlage) { pdfUnterlage.an = wahl.unterlage; pdfUnterlage.deckkraft = wahl.deckkraft; }
     try {
       const r = await erzeuge(wahl);
@@ -608,7 +617,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       const einzel = wahl.ids.length === 1 && mehrere ? `-${dateiname(liste.find((v) => v.id === wahl.ids[0])?.name ?? "")}` : "";
       const gespeichert = await gibDateiAus(r.bytes, { name: `${dateiname(pr.meta.name)}${einzel}-Plan.pdf`, mime: "application/pdf", endung: "pdf", beschreibung: "PDF" });
       if (!gespeichert) { projektMeldung = "PDF-Export abgebrochen."; refresh(); return; }
-      projektMeldung = `PDF erstellt (A3, ${r.anzahl} ${r.anzahl === 1 ? "Variante" : "Varianten"}, Maßstab 1 : ${[...new Set(r.massstaebe)].join(" / 1 : ")}${wahl.unterlage && unterlage ? `, Unterlage ${Math.round(wahl.deckkraft * 100)} %` : ""}).` + (r.leer.length ? ` Ohne Dachfläche übersprungen: ${r.leer.join(", ")}.` : "");
+      projektMeldung = `PDF erstellt (A3, ${r.anzahl} ${r.anzahl === 1 ? "Variante" : "Varianten"}, Maßstab 1 : ${[...new Set(r.massstaebe)].join(" / 1 : ")}${wahl.unterlage && unterlage ? `, Planunterlage ${Math.round(wahl.deckkraft * 100)} %` : ""}).` + (r.leer.length ? ` Ohne Dachfläche übersprungen: ${r.leer.join(", ")}.` : "");
     } catch (e) { projektMeldung = `PDF-Export fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`; }
     refresh();
   }
@@ -626,7 +635,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
   }
 
   // ---------- Varianten und Projektangaben ----------
-  /** Neuer Projektstand nach einer Variantenaktion (Verlauf bleibt): Ansicht und Auswahl neu aufbauen, Unterlage bleibt. */
+  /** Neuer Projektstand nach einer Variantenaktion (Verlauf bleibt): Ansicht und Auswahl neu aufbauen, Planunterlage bleibt. */
   function uebernimmProjekt(neu: Verlauf<Projekt>, meldungText: string) {
     verlauf = neu;
     auswahl = null; tausch = null; kal = {}; z = neuerZustand(); vergissErfasste();
@@ -697,18 +706,6 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
     return box;
   }
 
-  function blockEinbetten(): HTMLElement {
-    const box = el("div", "einbetten");
-    if (!unterlage) { box.append(el("div", "empty", "Keine Unterlage geladen.")); return box; }
-    const lab = el("label", "check-row");
-    const cb = el("input"); cb.type = "checkbox"; cb.checked = einbetten; cb.dataset.k = "einbetten";
-    cb.addEventListener("change", () => { einbetten = cb.checked; refresh(); });
-    lab.append(cb, el("span", "", unterlage.art === "pdf" ? `PDF (nur Seite ${unterlage.seite ?? 1}) in die Projektdatei einbetten` : "DXF in die Projektdatei einbetten"));
-    box.append(lab, el("div", "note", einbetten
-      ? "Die Unterlage steckt komprimiert in der Projektdatei und lässt sich auf jedem Rechner öffnen."
-      : "Die Unterlage wird nicht eingebettet: das Projekt verweist nur auf die Originaldatei und sucht sie beim Öffnen am gleichen Ort."));
-    return box;
-  }
   /** Desktop: Öffnen-Dialog liefert den Ursprungspfad (wird in der Projektdatei als Verweis gespeichert). */
   async function waehleUnterlageDialog() {
     const w = await waehleUnterlagePfad().catch(() => null);
@@ -733,15 +730,15 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
     const p = shell.panels.unterlage;
     p.replaceChildren();
     const wahl = el("input");
-    wahl.type = "file"; wahl.accept = ".dxf,.pdf,application/pdf"; wahl.id = "f-unterlage"; wahl.setAttribute("aria-label", "Unterlage laden (DXF oder PDF)");
+    wahl.type = "file"; wahl.accept = ".dxf,.pdf,application/pdf"; wahl.id = "f-unterlage"; wahl.setAttribute("aria-label", "Planunterlage laden (DXF oder PDF)");
     wahl.addEventListener("click", (e) => { if (istTauri()) { e.preventDefault(); void waehleUnterlageDialog(); } });
     wahl.addEventListener("change", () => { const f = wahl.files?.[0]; if (f) { unterlagePfad = null; void ladeDatei(f); } });
     wahl.className = "visually-hidden"; wahl.tabIndex = -1;
-    const btn = el("button", "btn", "Unterlage laden …"); btn.type = "button";
+    const btn = el("button", "btn", "Planunterlage laden …"); btn.type = "button";
     btn.addEventListener("click", () => wahl.click());
     const w = el("div", "pad"); w.append(btn, wahl);
     p.append(w);
-    if (!unterlage) { p.append(el("div", "empty", offeneUnterlage ? `Unterlage „${offeneUnterlage.dateiname}“ ist nur verknüpft: bitte Datei erneut wählen.` : "Keine Unterlage geladen.")); } else {
+    if (!unterlage) { p.append(el("div", "empty", offeneUnterlage ? `Planunterlage „${offeneUnterlage.dateiname}“ ist nur verknüpft: bitte Datei erneut wählen.` : "Keine Planunterlage geladen.")); } else {
       const u = unterlage;
       p.append(row("Datei", u.name, "u-name"));
       if (u.einheitUnbekannt) p.append(el("div", "note", "Einheit in der DXF-Datei unbekannt: 1 Einheit = 1 m angenommen."));
@@ -760,20 +757,20 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       }
       const tw = el("input"); tw.type = "file"; tw.accept = ".dxf,.pdf,application/pdf"; tw.id = "f-tausch"; tw.className = "visually-hidden"; tw.tabIndex = -1;
       tw.addEventListener("change", () => { const f = tw.files?.[0]; tw.value = ""; if (f) void tauscheUnterlage(f); });
-      const b = el("div", "pad btn-row"); b.append(button("Unterlage austauschen …", () => tw.click()), button("Unterlage entfernen", entferneUnterlage), tw); p.append(b);
+      const b = el("div", "pad btn-row"); b.append(button("Planunterlage austauschen …", () => tw.click()), button("Planunterlage entfernen", entferneUnterlage), tw); p.append(b);
       panelAbweichungen(p);
     }
     if (meldung) { const m = el("div", "note error", meldung); m.setAttribute("role", "alert"); p.append(m); }
     const s = shell.status.unterlage;
     if (!unterlage) s.textContent = "";
-    else if (unterlage.kalibrierung) s.textContent = `Unterlage 1:${Math.round(nennerAusFaktor(faktor(unterlage.kalibrierung.get())))}`;
-    else s.textContent = "Unterlage DXF";
+    else if (unterlage.kalibrierung) s.textContent = `Planunterlage 1:${Math.round(nennerAusFaktor(faktor(unterlage.kalibrierung.get())))}`;
+    else s.textContent = "Planunterlage DXF";
   }
 
-  // ---------- Ebenen (oberste Zeile = oberste Zeichenebene, Unterlage ganz unten) ----------
+  // ---------- Ebenen (oberste Zeile = oberste Zeichenebene, Planunterlage ganz unten) ----------
   const EBENEN: readonly { id: LayerId; name: string }[] = [
     { id: "koten", name: "Koten & Anschlüsse" }, { id: "symbole", name: "Abläufe" }, { id: "pfeile", name: "Gefälle & Beschriftung" },
-    { id: "kontur", name: "Konturen" }, { id: "daemmplan", name: "Dämmplan" }, { id: "einzugsflaechen", name: "Einzugsflächen" }, { id: "unterlage", name: "Unterlage" },
+    { id: "kontur", name: "Konturen" }, { id: "daemmplan", name: "Dämmplan" }, { id: "einzugsflaechen", name: "Einzugsflächen" }, { id: "unterlage", name: "Planunterlage" },
   ];
   let ebenenZ: Record<string, EbenenZustand> = {};
   const ebZ = (id: LayerId): EbenenZustand => ebenenZ[id] ?? { sichtbar: true, deckkraft: id === "unterlage" ? deckkraft() : 1, gesperrt: false };
@@ -853,7 +850,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       p.append(feld("Breite", zahl(z.trennBreite, 2), "trenn-breite", (v) => { if (v > 0) { z = setzeTrennBreite(z, v); refresh(); } }));
     }
     if (z.tool === "gully" || z.tool === "notablauf" || z.tool === "dachreiter" || z.tool === "les") {
-      p.append(feld("Tiefenlage z", zahl(z.ablaufZ, 3), "ablauf-z", (v) => { z = setzeAblaufZ(z, v); refresh(); }));
+      p.append(feldCm("Tiefenlage z", z.ablaufZ, 100, "ablauf-z", (v) => { if (v !== undefined) { z = setzeAblaufZ(z, v); refresh(); } }));
       const t = standardTyp(z.tool);
       p.append(el("div", "note", t ? `Produkt: ${typOptionen(z.tool).find((o) => o.wahl.eintragId === t.eintragId)?.titel ?? t.eintragId}` : "Kein Produkt im Pack: Typ bleibt unbelegt."));
     }
@@ -930,7 +927,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
           row("Umfang", meter(konturUmfang(d.kontur), 2), "umfang"),
           row("Attika Länge", meter(attikaGesamtLaenge(d), 2), "attika-laenge"),
           row("Attika Fläche", quadratmeter(attikaGesamtFlaeche(d), 2), "attika-flaeche"));
-        p.append(feldOpt("Belagdicke", d.belagDicke, "belag-dicke", (v) => { fuehreAus(setBelagDicke(d.id, null, v)); refresh(); }, "0"));
+        p.append(feldCm("Belagdicke (Kies, Platten, Gründach)", d.belagDicke, 100, "belag-dicke", (v) => { fuehreAus(setBelagDicke(d.id, null, v === undefined ? v : Math.max(0, v))); refresh(); }, "0"));
         panelDachaufbau(p, d);
         { const b = el("div", "pad"); b.append(button("Abläufe vorschlagen", () => schlageVor(d.id))); p.append(b); }
         break;
@@ -944,7 +941,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       case "zone": {
         const x = d.zonen.find((q) => q.id === a.id)!;
         p.append(row("Art", x.name, "art"), row("Fläche", quadratmeter(zonenFlaeche(x), 2), "flaeche"),
-          feldOpt("Belagdicke", x.belagDicke, "belag-dicke", (v) => { fuehreAus(setBelagDicke(d.id, x.id, v)); refresh(); }, d.belagDicke === undefined ? "0" : zahl(d.belagDicke, 3)));
+          feldCm("Belagdicke", x.belagDicke, 100, "belag-dicke", (v) => { fuehreAus(setBelagDicke(d.id, x.id, v === undefined ? v : Math.max(0, v))); refresh(); }, d.belagDicke === undefined ? "0" : zahl(d.belagDicke * 100, 1)));
         break;
       }
       case "attika": {
@@ -982,7 +979,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
         const art = { gully: "Gully", notablauf: "Notablauf", dachreiter: "Dachreiter", les: "Linienentwässerung" }[x.art];
         const eid = ergebnis?.eids.get(`${d.id}/${x.id}`);
         p.append(row("Art", eid ? `${art} (${eid})` : art, "art"),
-          feld("Tiefenlage z", zahl(x.z, 3), "z", (v) => { fuehreAus(setEntwaesserungZ(d.id, x.id, v)); refresh(); }));
+          feldCm("Tiefenlage z", x.z, 100, "z", (v) => { if (v !== undefined) { fuehreAus(setEntwaesserungZ(d.id, x.id, v)); refresh(); } }));
         if (x.art === "notablauf" || x.art === "dachreiter") {
           p.append(feldOpt("Überlaufkante über z [m]", x.ueberlaufKante, "ueberlauf-kante", (v) => { fuehreAus(setUeberlaufKante(d.id, x.id, v)); refresh(); }, "Pack-Wert"));
           notZeilen(p, x.id);
@@ -1434,7 +1431,6 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       case "varianten": return zeigeLebendig("Varianten", blockVarianten);
       case "update": return zeigePanel("Softwareupdate", shell.panels.update);
       case "unterlage-laden": return void waehleUnterlageDatei();
-      case "unterlage-einbetten": return zeigeLebendig("Unterlage einbetten", blockEinbetten);
       case "modus-2d": return shell.setModus("2d");
       case "modus-3d": return shell.setModus("3d");
       case "ansicht-gefaelle": return shell.setAnsicht("gefaelle");

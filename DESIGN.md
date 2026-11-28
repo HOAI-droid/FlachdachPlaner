@@ -26,7 +26,7 @@ Verboten: Verläufe, Glas-/Blur-Effekte, Schatten über `--shadow-1`, verschacht
 | `--error` | `#B3261E` | `#F28B82` | Fehler (z. B. > 350 m²) |
 | `--error-soft` | `#F7DAD7` | `#43201E` | Fehler-Badge-Grund |
 | `--snap` | `#D4007A` | `#FF5CB8` | Fangpunkt-Marker (nur Zeichenfläche) |
-| `--underlay-opacity` | `0.45` | `0.35` | PDF/DXF-Unterlage (DXF in `--text-muted` umgefärbt) |
+| `--underlay-opacity` | `0.45` | `0.35` | PDF/DXF-Planunterlage (DXF in `--text-muted` umgefärbt) |
 
 **Kontrast (WCAG AA, geprüft):** text/bg 16,2:1 · 13,9:1; muted/bg 6,0:1 · 6,9:1; accent/bg 6,9:1 · 8,0:1; on-accent/accent 7,8:1 · 8,4:1; warn/bg 5,2:1; error/bg 5,8:1; ok/bg 5,6:1; Dunkel-Statusfarben alle > 7:1. Texte auf `*-soft` nutzen die volle Statusfarbe (>= 4,6:1). Nie `--text-muted` auf farbigem Grund.
 
@@ -124,7 +124,7 @@ Größen in **Bildschirm-px bei 100 %** (skalieren nicht mit Zoom, außer Geomet
 - **Einzugsflächen-Label:** an der Flächenmitte (Polylabel), Badge mit Pill-Radius: `E3 · 318 m²`, Mono 12 px, Grund `--surface` 90 %, Rand in Flächen-Randfarbe. Ab 300 m²: Grund `--warn-soft`, Dreieck-Icon. Über 350 m²: Grund `--error-soft`, Achteck-Icon, Flächenkontur zusätzlich 2 px gestrichelt 6/3 `--error`. Ablaufsymbol bekommt dieselbe ID.
 - **Anschlusshöhen (M9):** Anschlusslinie in Statusfarbe (ok / zu niedrig / unbekannt, bestehende Status-Tokens), Label `AH 130 mm (soll 150)` an der ungünstigsten Stelle mit Führungslinie; Notelement `ÜK +0,085 · NW +0,146` (Schätzung). Ein-/Ausblenden über die Ebene „Anschlüsse“. Offen: Strichmuster für „zu niedrig“ (Farbe allein), Label-Überdeckung des Symbols, Dunkelmodus nicht geprüft.
 - **Ablauf ziehen:** markierter Ablauf (Griff am Symbol, bei LES Enden und Mitte), Cursor `grab`/`grabbing`, Fang wie beim Zeichnen.
-- **Zeichnungsreihenfolge:** Unterlage < Einzugsflächen < Dachkontur/Aufbauten < Pfeile < Symbole < Koten/Labels < Auswahl < Fang.
+- **Zeichnungsreihenfolge:** Planunterlage < Einzugsflächen < Dachkontur/Aufbauten < Pfeile < Symbole < Koten/Labels < Auswahl < Fang.
 - **Label-Kollision:** Labels dürfen sich nicht überlappen; bei Kollision Führungslinie 1 px `--text-muted`.
 
 ## 7. 3D-Ansicht (three.js)
@@ -139,7 +139,7 @@ Hintergrund `--bg`. Licht: Hemisphere (Himmel `#FFFFFF`, Boden `#B8B2A4`, 0,8) +
 ## 9. Planexport (PDF)
 Immer hell, Papierweiß `#FFFFFF`, Linien Schwarz `#000000`; Strichstärken ISO 128: 0,18 / 0,25 / 0,35 / 0,50 / 0,70 mm. Einzugsflächen mit 25 % Tint, ohne Schraffur; im Graustufendruck unterscheidet das Label (ID + m²). Schriftfeld unten rechts 180 x 50 mm: Projekt, Planinhalt, Maßstab, Datum, Bearbeiter, Regelwerk + Version, Index. Legende (Symbole, Flächen-IDs mit m², Warnungen) rechts neben dem Plan. Textgrößen 2,5 / 3,5 / 5 mm. Nordpfeil und Maßstabsbalken Pflicht. Keine UI-Farben (`--accent`, `--snap`) im Export.
 
-3D-Übersicht im Plan: Kasten 100 x 52 mm in der Legendenspalte unter der Legende, Axonometrie (Gierwinkel 0,6 rad, Neigung 0,9 rad), Überhöhung 5x, Flächen im Einzugsflächen-Tint, Hinweis „nicht maßstäblich“. Export-Vorschau: Dialog mit Optionen links (Varianten, Unterlage, Deckkraft-Regler, Blatt) und Seitenvorschau rechts. Verletzte Koten (Verstoß gegen max. Hochpunkt / min. Tiefpunkt): in 2D `--error`, im PDF `#C00000`; jeweils fette Schrift und Ring (Radius 7 px bzw. ca. 1,6 mm) um den Punkt, Text rot statt Standardfarbe. Rot bedeutet immer „Vorgabe verletzt“, nie Auswahl oder Warnung (Warnung = `--warn`). Eingabefelder für Höhen: Zahlenfeld in cm mit −/+-Schaltflächen (`.stepper`). 3D: Dämmdicken in cm als Text mit Halo an den Koten.
+3D-Übersicht im Plan: Kasten 100 x 52 mm in der Legendenspalte unter der Legende, Axonometrie (Gierwinkel 0,6 rad, Neigung 0,9 rad), Überhöhung 5x, Flächen im Einzugsflächen-Tint, Hinweis „nicht maßstäblich“. 3D-Übersicht wählbar: Gefälle (Einzugsflächen-Tint) oder Dämmplan (Platten in einem Blauton nach Dämmdicke, Zusatzlage `#F6DF7A`), immer in den Kasten eingepasst. Export-Vorschau: Dialog mit Optionen links (Varianten, Planunterlage, Deckkraft-Regler, 3D-Übersicht, Blatt) und Seitenvorschau rechts. Verletzte Koten (Verstoß gegen max. Hochpunkt / min. Tiefpunkt): in 2D `--error`, im PDF `#C00000`; jeweils fette Schrift und Ring (Radius 7 px bzw. ca. 1,6 mm) um den Punkt, Text rot statt Standardfarbe. Rot bedeutet immer „Vorgabe verletzt“, nie Auswahl oder Warnung (Warnung = `--warn`). Speichern-Dialog: Haken „Planunterlage einbetten“ samt Hinweis. Eingabefelder für Höhen (auch Belagdicke, Tiefenlage z): Zahlenfeld in cm mit −/+-Schaltflächen (`.stepper`). 3D: Dämmdicken in cm als Text mit Halo an den Koten.
 
 ## 10. Abnahme-Checkliste (per Screenshot, hell und dunkel)
 1. Schriften sind Plex Sans Condensed / Plex Mono; keine Schrift > 18 px in der App.
@@ -152,7 +152,7 @@ Immer hell, Papierweiß `#FFFFFF`, Linien Schwarz `#000000`; Strichstärken ISO 
 8. Fläche >= 300 m² zeigt Hinweis-Badge mit Dreieck, > 350 m² Fehler-Badge mit Achteck und gestrichelte rote Kontur; beide auch in der Prüfliste mit Regel + Quelle.
 9. Symbole Gully, Notablauf, Dachreiter, LES sind im Plan ohne Legende unterscheidbar (auch in Graustufen).
 10. Gefällepfeile zeigen bergab, Text nie kopfstehend; Labels überlappen nicht.
-11. Unterlage blass genug, dass eigene Linien klar dominieren.
+11. Planunterlage blass genug, dass eigene Linien klar dominieren.
 12. Dunkelmodus: kein reines Schwarz/Weiß, Kontraste wie in Abschnitt 2, Einzugsflächen weiterhin unterscheidbar.
 13. PDF-Export: weißer Grund, Schriftfeld, Legende, Nordpfeil, Maßstabsbalken; Flächen im Graustufen-Druck unterscheidbar.
 14. Bei 1280 x 800 kein abgeschnittenes UI, kein Seiten-Scrollbalken.

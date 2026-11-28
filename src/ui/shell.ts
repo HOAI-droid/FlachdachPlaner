@@ -184,7 +184,7 @@ export function mountShell(root: HTMLElement, mitMenue = true): Shell {
   const ebenen = el("div"), unterlage = el("div"), werkzeug = el("div"), auswahl = el("div"), ergebnis = el("div");
   // Dialog-Hosts: nicht in der Seitenleiste, werden vom Menü in Dialogen gezeigt.
   const standort = el("div"), update = el("div");
-  unterlage.append(el("div", "empty", "Keine Unterlage geladen."));
+  unterlage.append(el("div", "empty", "Keine Planunterlage geladen."));
   auswahl.append(el("div", "empty", "Nichts ausgewählt."));
   const ebenenBody = el("div"); ebenenBody.append(ebenen, unterlage);
   const eigenBody = el("div"); eigenBody.append(proj, werkzeug, auswahl);

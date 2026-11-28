@@ -31,7 +31,7 @@ const ok = (c, msg) => { if (!c) { fails++; console.error("FAIL:", msg); } else 
   const mmVal = async () => parseFloat((await txt("ah-vorhanden")).replace(/[^\d,.-]/g, "").replace(",", "."));
   await sel("attika", "at1"); const v0 = await mmVal();
   await sel("entwaesserung", "g1");
-  await pg.fill("#f-z", "0.05"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(250);
+  await pg.fill("#f-z", "5"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(250);
   await sel("attika", "at1"); const v1 = await mmVal();
   ok(Math.abs((v0 - v1) - 50) < 1, `Gully-z +0,05: Anschlusshöhe ${v0} -> ${v1} mm (−50)`);
   // Tür: Rinne
@@ -52,7 +52,7 @@ const ok = (c, msg) => { if (!c) { fails++; console.error("FAIL:", msg); } else 
   ok(await pg.locator("#f-ueberlauf-kante").count() === 0, "Gully: keine Überlaufkante");
   // Belagdicke Dach
   await sel("dach", "d1");
-  await pg.fill("#f-belag-dicke", "0.04"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(200);
+  await pg.fill("#f-belag-dicke", "4"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(200);
   ok((await modell()).belagDicke === 0.04, "Belagdicke gesetzt");
   ok(errs.length === 0, "keine Konsolenfehler " + errs.join(";"));
   await b.close(); process.exit(fails ? 1 : 0);

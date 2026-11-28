@@ -499,7 +499,7 @@ export function loesche(a: Auswahl): Befehl {
 }
 
 export function setUnterlage(u: Unterlage | null): Befehl {
-  return { label: u ? "Unterlage setzen" : "Unterlage entfernen", anwenden: (m) => (m.unterlage === u ? m : { ...m, unterlage: u }) };
+  return { label: u ? "Planunterlage setzen" : "Planunterlage entfernen", anwenden: (m) => (m.unterlage === u ? m : { ...m, unterlage: u }) };
 }
 
 // ---------- Standort (Schritt 20) ----------

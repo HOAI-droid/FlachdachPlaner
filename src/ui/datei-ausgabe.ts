@@ -28,10 +28,10 @@ export async function waehleProjektText(): Promise<string | null> {
   return typeof pfad === "string" ? await readTextFile(pfad) : null;
 }
 
-/** Desktop-App: Unterlage (DXF/PDF) per Öffnen-Dialog wählen; liefert Pfad und Bytes. null bei Abbruch. */
+/** Desktop-App: Planunterlage (DXF/PDF) per Öffnen-Dialog wählen; liefert Pfad und Bytes. null bei Abbruch. */
 export async function waehleUnterlagePfad(): Promise<{ pfad: string; bytes: Uint8Array<ArrayBuffer> } | null> {
   const { open } = await import("@tauri-apps/plugin-dialog");
-  const pfad = await open({ multiple: false, directory: false, filters: [{ name: "Unterlage (DXF, PDF)", extensions: ["dxf", "pdf"] }] });
+  const pfad = await open({ multiple: false, directory: false, filters: [{ name: "Planunterlage (DXF, PDF)", extensions: ["dxf", "pdf"] }] });
   return typeof pfad === "string" ? { pfad, bytes: await leseDatei(pfad) } : null;
 }
 /** Desktop-App: Datei über ihren Pfad lesen (wirft, wenn sie fehlt). */

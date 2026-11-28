@@ -9,7 +9,7 @@ const dreiSeiten = async (): Promise<ArrayBuffer> => {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 
-describe("Unterlage einbetten (gzip, nur gewählte PDF-Seite)", () => {
+describe("Planunterlage einbetten (gzip, nur gewählte PDF-Seite)", () => {
   it("gzip-Roundtrip und echte Verkleinerung", async () => {
     const d = new TextEncoder().encode("0\nSECTION\n".repeat(2000)) as Uint8Array<ArrayBuffer>;
     const z = await gzip(d);

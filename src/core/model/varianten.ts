@@ -67,7 +67,7 @@ export function modellFuerVariante(p: Projekt, id: Id = p.aktiveVariante): Proje
 
 /**
  * Schreibt eine (geänderte) Ansicht in die Variante `id` zurück: Dachflächen und Gefälle-Standard in
- * die Variante, Metadaten/Standort/Packs/Unterlage projektweit. Unverändert → dasselbe Objekt `p`.
+ * die Variante, Metadaten/Standort/Packs/Planunterlage projektweit. Unverändert → dasselbe Objekt `p`.
  * Ein geänderter Gefälle-Standard gilt nur für diese Variante.
  */
 export function mitModell(p: Projekt, m: ProjectModel, id: Id = p.aktiveVariante): Projekt {

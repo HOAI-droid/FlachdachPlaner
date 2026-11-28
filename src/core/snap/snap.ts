@@ -7,7 +7,7 @@ import { EPS } from "../geometry/eps";
 import { closestPointOnSegment, dist, distPointSegment, segmentIntersection } from "../geometry/segment";
 import type { Vec2 } from "../geometry/types";
 
-/** Fangquelle: Strecke a–b (Unterlage, Kontur …). */
+/** Fangquelle: Strecke a–b (Planunterlage, Kontur …). */
 export interface SnapSegment {
   readonly a: Vec2;
   readonly b: Vec2;

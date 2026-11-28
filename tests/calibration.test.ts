@@ -25,7 +25,7 @@ describe("Kalibrierung", () => {
     const ua = anwenden(invertiere(t0)!, a), ub = anwenden(invertiere(t0)!, b);
     expect(d(anwenden(t1, ua), anwenden(t1, ub))).toBeCloseTo(8, 9);
     expect(anwenden(t1, ua).x).toBeCloseTo(a.x, 9); // Punkt A bleibt
-    // zweite, anders orientierte Strecke derselben Unterlage: Verhältnis bleibt
+    // zweite, anders orientierte Strecke derselben Planunterlage: Verhältnis bleibt
     const c = { x: ub.x, y: ub.y + (5 / 8) * d(ua, ub) };
     expect(d(anwenden(t1, ub), anwenden(t1, c))).toBeCloseTo(5, 9);
     expect(kalibriereStrecke(t0, a, a, 5)).toBeNull();

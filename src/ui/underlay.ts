@@ -1,11 +1,11 @@
-/** Unterlagen in der UI (PLAN Schritte 15/16): DXF (Vektor, fangbar) und PDF (Bitmap, kalibrierbar). */
+/** Planunterlagen in der UI (PLAN Schritte 15/16): DXF (Vektor, fangbar) und PDF (Bitmap, kalibrierbar). */
 import { ausNenner, anwenden, zuPasspunkten, type Aehnlichkeit, type SnapSegment, type Unterlage } from "../core/index";
 import { flatten, parseDxf, type DxfDokument } from "../io/dxf";
 import type { PlanUnterlage } from "../io/pdf/plan";
 import type { LayerDraw } from "./canvas/stage";
 
 let deckkraftWert: number | null = null;
-/** Deckkraft der Unterlage (0,05–1); Standard aus dem Token, Nutzerwert hat Vorrang. */
+/** Deckkraft der Planunterlage (0,05–1); Standard aus dem Token, Nutzerwert hat Vorrang. */
 export function deckkraft(): number { return deckkraftWert ?? (Number(css("--underlay-opacity", "0.45")) || 0.45); }
 export function setzeDeckkraft(v: number): void { deckkraftWert = Math.max(0.05, Math.min(1, v)); }
 
@@ -22,7 +22,7 @@ export interface UnterlageUI {
   /** Fangbare Strecken in Welt-Metern (nur sichtbare Layer). */
   segmente(): readonly SnapSegment[];
   readonly draw: LayerDraw;
-  /** Unterlage für den PDF-Export (Bild als JPEG bzw. DXF-Strecken) mit der gewünschten Deckkraft. */
+  /** Planunterlage für den PDF-Export (Bild als JPEG bzw. DXF-Strecken) mit der gewünschten Deckkraft. */
   exportUnterlage(deckkraft: number): Promise<PlanUnterlage | null>;
   /** minX, minY, maxX, maxY in Welt-Metern; null, wenn leer. */
   bounds(): [number, number, number, number] | null;
@@ -91,7 +91,7 @@ export async function ladeDxf(file: File): Promise<UnterlageUI> {
   };
 }
 
-/** Modell-Eintrag für die Unterlage (Verweis; DXF liegt bereits in Metern, Passpunkte = Identität). */
+/** Modell-Eintrag für die Planunterlage (Verweis; DXF liegt bereits in Metern, Passpunkte = Identität). */
 export function dxfModell(u: UnterlageUI): Unterlage {
   return {
     dateiname: u.name, art: "dxf", pruefsumme: { algorithmus: "sha-256", wert: u.pruefsumme },
@@ -124,7 +124,7 @@ export async function ladePdf(file: File, seite = 1): Promise<UnterlageUI> {
 
   let t: Aehnlichkeit = ausNenner(PDF_STANDARD_NENNER)!;
   let jpegCache: Promise<{ breite: number; hoehe: number; jpeg: Uint8Array }> | null = null;
-  /** Bitmap auf höchstens 3000 px verkleinert und als JPEG (Qualität 0,85) kodiert; einmal je Unterlage. */
+  /** Bitmap auf höchstens 3000 px verkleinert und als JPEG (Qualität 0,85) kodiert; einmal je Planunterlage. */
   const jpeg = () => (jpegCache ??= (async () => {
     const f = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
     const c = document.createElement("canvas");

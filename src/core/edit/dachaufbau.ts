@@ -41,15 +41,20 @@ function mitOptional<T extends object, K extends keyof T>(o: T, k: K, v: T[K] | 
  * d_TP = max(Mindestdicke, d_m − mittlerer Anstieg); tiefster Hauptablauf auf `minTiefpunkt`
  * (sonst OK Rohdecke (0) + d_TP); alle Abläufe werden gleichmäßig verschoben (relative Lagen bleiben).
  * Mit `verschieben` false bleiben die Koten (nur die Tiefpunktdicke wird neu bestimmt).
- * Ohne `daemmMittel` oder ohne Hauptablauf unverändert.
+ * Ohne `daemmMittel`, aber mit `minTiefpunkt`: Tiefpunktdicke = max(Mindestdicke, (minTiefpunkt − OK Rohdecke)·1000),
+ * der tiefste Hauptablauf liegt auf `minTiefpunkt`. Ohne beides oder ohne Hauptablauf unverändert.
  */
 export function leiteHoehenAb(m: ProjectModel, dachId: Id, opt: SlopeOptionen = {}, verschieben = true): ProjectModel {
   const d = m.dachflaechen.find((x) => x.id === dachId);
-  if (!d || d.daemmMittel === undefined || hauptAbl(d).length === 0) return m;
-  const dg = computeSlope({ ...m, dachflaechen: [d] }, opt).dachflaechen.find((x) => x.dachflaecheId === dachId);
-  if (!dg?.daemmung) return m;
-  const anstieg = dg.daemmung.mittel - dg.daemmung.tiefpunktDicke;
-  const dtp = Math.max(MIN_TIEFPUNKT_DICKE, d.daemmMittel - anstieg);
+  if (!d || hauptAbl(d).length === 0 || (d.daemmMittel === undefined && d.vorgaben.minTiefpunkt === undefined)) return m;
+  let dtp: number;
+  if (d.daemmMittel === undefined) {
+    dtp = Math.max(MIN_TIEFPUNKT_DICKE, Math.round(((d.vorgaben.minTiefpunkt as number) - (d.vorgaben.okRohdecke ?? 0)) * 1e4) / 10);
+  } else {
+    const dg = computeSlope({ ...m, dachflaechen: [d] }, opt).dachflaechen.find((x) => x.dachflaecheId === dachId);
+    if (!dg?.daemmung) return m;
+    dtp = Math.max(MIN_TIEFPUNKT_DICKE, d.daemmMittel - (dg.daemmung.mittel - dg.daemmung.tiefpunktDicke));
+  }
   const zTief = d.vorgaben.minTiefpunkt ?? (d.vorgaben.okRohdecke ?? 0) + dtp / 1000;
   const verschub = zTief - Math.min(...hauptAbl(d).map((e) => e.z));
   const neu: Dachflaeche = {
@@ -75,7 +80,8 @@ export function setDachaufbau(dachId: Id, werte: Dachaufbau, opt: SlopeOptionen 
       let vorg = mitOptional(d.vorgaben, "minTiefpunkt", werte.minTiefpunkt);
       vorg = mitOptional(vorg, "maxHochpunkt", werte.maxHochpunkt);
       if (vorg !== d.vorgaben) n = { ...n, vorgaben: vorg };
-      if (werte.daemmMittel === undefined && n.daemmdickeTiefpunkt !== undefined && d.daemmMittel !== undefined) n = ohneFeld(n, "daemmdickeTiefpunkt");
+      const hatteAbleitung = d.daemmMittel !== undefined || d.vorgaben.minTiefpunkt !== undefined;
+      if (werte.daemmMittel === undefined && vorg.minTiefpunkt === undefined && n.daemmdickeTiefpunkt !== undefined && hatteAbleitung) n = ohneFeld(n, "daemmdickeTiefpunkt");
       if (n === d) return m;
       return leiteHoehenAb({ ...m, dachflaechen: m.dachflaechen.map((x) => (x.id === dachId ? n : x)) }, dachId, opt);
     },
@@ -93,7 +99,7 @@ export function mitAbleitung(b: Befehl, dachId: Id, opt: SlopeOptionen = {}): Be
       const vorher = m.dachflaechen.find((x) => x.id === dachId);
       const r = b.anwenden(m);
       const d = r.dachflaechen.find((x) => x.id === dachId);
-      if (!vorher || !d || d.daemmMittel === undefined || r === m) return r;
+      if (!vorher || !d || (d.daemmMittel === undefined && d.vorgaben.minTiefpunkt === undefined) || r === m) return r;
       const alt = new Set(vorher.entwaesserung.map((e) => e.id));
       const z0 = hauptAbl(vorher).length > 0 ? Math.min(...hauptAbl(vorher).map((e) => e.z)) : undefined;
       const angepasst = z0 === undefined ? r : {

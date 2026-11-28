@@ -1,4 +1,4 @@
-/** Unterlage in der Projektdatei: gzip-komprimiert, bei PDF nur die gewählte Seite. Ohne UI-Abhängigkeit. */
+/** Planunterlage in der Projektdatei: gzip-komprimiert, bei PDF nur die gewählte Seite. Ohne UI-Abhängigkeit. */
 import { base64ZuBytes, bytesZuBase64 } from "./speicher";
 
 type Roh = Uint8Array<ArrayBuffer>;
@@ -16,7 +16,7 @@ async function stroeme(daten: Roh, ts: CompressionStream | DecompressionStream, 
     const { done, value } = await r.read();
     if (done) break;
     n += value.byteLength;
-    if (n > max) { await r.cancel().catch(() => undefined); throw new Error("Eingebettete Unterlage zu groß."); }
+    if (n > max) { await r.cancel().catch(() => undefined); throw new Error("Eingebettete Planunterlage zu groß."); }
     teile.push(value);
   }
   const out = new Uint8Array(n);

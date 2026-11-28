@@ -20,7 +20,7 @@ describe("Ansichtseinstellungen (Ebenen) in der Projektdatei", () => {
   });
 });
 
-describe("Unterlage: Quellpfad und komprimierte Einbettung", () => {
+describe("Planunterlage: Quellpfad und komprimierte Einbettung", () => {
   const unterlage = { dateiname: "plan.pdf", art: "pdf", pruefsumme: { algorithmus: "sha-256", wert: "a".repeat(64) }, seite: 2, passpunkte: [{ unterlage: { x: 0, y: 0 }, welt: { x: 0, y: 0 } }, { unterlage: { x: 1, y: 0 }, welt: { x: 1, y: 0 } }] };
   const mit = (u: Record<string, unknown>) => ({ ...roh(basis()), unterlage: { ...unterlage, ...u } });
   it("akzeptiert quellpfad und komprimiert: gzip", () => {

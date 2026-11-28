@@ -223,7 +223,7 @@ export interface Passpunkt {
   readonly welt: Vec2;
 }
 
-/** Unterlage (PDF/DXF) als Verweis; Einbetten optional. */
+/** Planunterlage (PDF/DXF) als Verweis; Einbetten optional. */
 export interface Unterlage {
   readonly dateiname: string;
   readonly art: "pdf" | "dxf";
@@ -235,7 +235,7 @@ export interface Unterlage {
   /** Zwei-Punkt-Zuordnung (Maßstab + Ausrichtung). */
   readonly passpunkte: readonly [Passpunkt, Passpunkt];
   /** Eingebettete Datei (Base64), nur wenn der Nutzer das wählt. */
-  /** Originalpfad der Datei (nur Desktop-App); Verweis, wenn die Unterlage nicht eingebettet ist. */
+  /** Originalpfad der Datei (nur Desktop-App); Verweis, wenn die Planunterlage nicht eingebettet ist. */
   readonly quellpfad?: string;
   /** Eingebettete Datei; `komprimiert: "gzip"` = Base64 von gzip-Daten (fehlt = unkomprimiert, ältere Dateien). */
   readonly eingebettet?: { readonly base64: string; readonly komprimiert?: "gzip" };
@@ -268,7 +268,7 @@ export interface Variante {
 }
 
 /**
- * Projektdatei ab Schemaversion 3. Unterlage, Standort, Metadaten und Pack-Versionen gelten
+ * Projektdatei ab Schemaversion 3. Planunterlage, Standort, Metadaten und Pack-Versionen gelten
  * projektweit, Dachflächen je Variante. IDs sind projektweit eindeutig (auch über Varianten).
  */
 /** Sichtbarkeit, Deckkraft und Sperre einer Zeichenebene (Ebenen-Panel). */

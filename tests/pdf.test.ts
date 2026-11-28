@@ -53,9 +53,23 @@ describe("Schritt 28: PDF-Export", () => {
     expect((s.match(/\/Type \/Page /g) ?? []).length).toBe(2);
     expect(s).toContain("/MediaBox [0 0 1190.551 841.89]");
     expect(s).toContain("(Gef\\344lleplan)");
-    expect(s).toContain("(\\334bersicht 3D)");
+    expect(s).toContain("(\\334bersicht 3D \\267 Gef\\344lle)");
     expect(s).toContain("(Testdach \\(PDF\\))");
     expect(s).not.toContain("NaN");
+  });
+  it("3D-Übersicht wählbar: Dämmplan-Version, ohne Übersicht, Dämmplan ohne Plan fällt auf Gefälle zurück", () => {
+    const m = modell();
+    const slope = computeSlope(m, { daemmdickeTiefpunktStandard: 20 });
+    const catchments = computeCatchments(m, slope, {});
+    const plan = layoutInsulation(m, slope, KAT);
+    const eids = new Map(catchments.flaechen.map((f, i) => [f.id, `E${i + 1}`] as const));
+    const basis = { modell: m, slope, catchments, eids, farbe: () => "#77AADD", datum: "01.01.2026", regelwerk: "Test 1.0" };
+    const txt = (b: Uint8Array) => Array.from(b, (c) => String.fromCharCode(c)).join("");
+    const daemm = txt(baueProjektPdf({ ...basis, plan, uebersicht3d: "daemm" }).bytes);
+    expect(daemm).toContain("(\\334bersicht 3D \\267 D\\344mmplan)");
+    expect(daemm).not.toContain("NaN");
+    expect(txt(baueProjektPdf({ ...basis, plan, uebersicht3d: "aus" }).bytes)).not.toContain("bersicht 3D");
+    expect(txt(baueProjektPdf({ ...basis, plan: null, uebersicht3d: "daemm" }).bytes)).toContain("Gef\\344lle)");
   });
   it("Bild + Transparenz: Objekte, xref-Offsets und Ressourcen stimmen; pdf-lib kann das Dokument lesen", async () => {
     const d = new PdfDokument("T");
@@ -75,7 +89,7 @@ describe("Schritt 28: PDF-Export", () => {
     const { PDFDocument } = await import("pdf-lib");
     expect((await PDFDocument.load(b)).getPageCount()).toBe(2);
   });
-  it("Plan mit Unterlage (DXF-Linien, Deckkraft) enthält Transparenz und Klippbereich; ohne Unterlage nicht", () => {
+  it("Plan mit Planunterlage (DXF-Linien, Deckkraft) enthält Transparenz und Klippbereich; ohne Planunterlage nicht", () => {
     const m = modell();
     const slope = computeSlope(m, { daemmdickeTiefpunktStandard: 20 });
     const catchments = computeCatchments(m, slope, {});

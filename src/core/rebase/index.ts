@@ -1,4 +1,4 @@
-/** Unterlage austauschen und Abweichungen nachziehen (PLAN Schritt 22a). DOM-frei. */
+/** Planunterlage austauschen und Abweichungen nachziehen (PLAN Schritt 22a). DOM-frei. */
 import type { Befehl } from "../edit/history";
 import type { Vec2 } from "../geometry/types";
 import type { Dachflaeche, KonturPunkt, ProjectModel, Projekt } from "../model/types";

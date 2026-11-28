@@ -1,11 +1,12 @@
-/** PDF-Export-Vorschau: Varianten, Unterlage (ein/aus, Deckkraft) einstellen und das fertige Blatt vor dem Speichern prüfen. */
+/** PDF-Export-Vorschau: Varianten, Planunterlage (ein/aus, Deckkraft) einstellen und das fertige Blatt vor dem Speichern prüfen. */
 import { oeffneDialog } from "./dialog";
 
-export interface VorschauWahl { readonly ids: string[]; readonly unterlage: boolean; readonly deckkraft: number }
+export type Uebersicht3d = "gefaelle" | "daemm" | "aus";
+export interface VorschauWahl { readonly ids: string[]; readonly unterlage: boolean; readonly deckkraft: number; readonly uebersicht3d: Uebersicht3d }
 
 export interface VorschauQuelle {
   readonly liste: readonly { id: string; name: string; aktiv: boolean }[];
-  /** Name der geladenen Unterlage; null = keine (Optionen entfallen). */
+  /** Name der geladenen Planunterlage; null = keine (Optionen entfallen). */
   readonly unterlageName: string | null;
   readonly start: VorschauWahl;
   /** PDF-Bytes zur Wahl; null, wenn nichts zu zeichnen ist (keine Dachfläche). */
@@ -21,7 +22,7 @@ const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""):
 
 /** Zeigt Einstellungen und Seitenvorschau (pdf.js, Blatt 1…n); Ergebnis: gewählte Einstellungen oder null bei Abbruch. */
 export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl | null> {
-  const wahl: { ids: Set<string>; unterlage: boolean; deckkraft: number } = { ids: new Set(q.start.ids), unterlage: q.start.unterlage && q.unterlageName !== null, deckkraft: q.start.deckkraft };
+  const wahl: { ids: Set<string>; unterlage: boolean; deckkraft: number; uebersicht3d: Uebersicht3d } = { ids: new Set(q.start.ids), unterlage: q.start.unterlage && q.unterlageName !== null, deckkraft: q.start.deckkraft, uebersicht3d: q.start.uebersicht3d };
   const wurzel = mk("div", "vorschau");
   const opt = mk("div", "vorschau-opt");
   const bild = mk("div", "vorschau-bild");
@@ -49,7 +50,7 @@ export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl 
     }
   }
   if (q.unterlageName !== null) {
-    opt.append(mk("div", "panel-title", "Unterlage"));
+    opt.append(mk("div", "panel-title", "Planunterlage"));
     const lab = mk("label", "check-row"), cb = mk("input");
     cb.type = "checkbox"; cb.checked = wahl.unterlage; cb.dataset.k = "export-unterlage";
     lab.append(cb, mk("span", "", `„${q.unterlageName}“ unter dem Plan zeigen`));
@@ -64,6 +65,14 @@ export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl 
     zeile.classList.add("vorschau-regler");
     opt.append(lab, zeile);
   }
+  opt.append(mk("div", "panel-title", "3D-Übersicht im Plankopf"));
+  const dreiD = mk("select"); dreiD.dataset.k = "export-3d";
+  for (const [v, t] of [["gefaelle", "Gefälle (Einzugsflächen)"], ["daemm", "Dämmplan (Dämmdicke)"], ["aus", "Keine 3D-Übersicht"]] as const) {
+    const o = mk("option", "", t); o.value = v; o.selected = v === wahl.uebersicht3d; dreiD.append(o);
+  }
+  dreiD.addEventListener("change", () => { wahl.uebersicht3d = dreiD.value as Uebersicht3d; neu(); });
+  const dreiDLabel = mk("label", "field"); dreiDLabel.append(mk("span", "", "Version (wird in den Kasten eingepasst)"), dreiD);
+  opt.append(dreiDLabel);
   const blattWahl = mk("select"); blattWahl.dataset.k = "export-blatt"; blattWahl.hidden = true;
   blattWahl.addEventListener("change", () => { zeigeBlatt(Number(blattWahl.value)).catch(() => { /* Vorschau-Fehler nicht kritisch */ }); });
   const blattLabel = mk("label", "field"); blattLabel.append(mk("span", "", "Blatt"), blattWahl);
@@ -76,7 +85,7 @@ export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl 
   d.wurzel.classList.add("vorschau-dialog");
   pruefe();
 
-  // Rendern: veraltete Läufe werden verworfen (Zähler); pdf.js läuft lokal gebündelt wie bei der Unterlage.
+  // Rendern: veraltete Läufe werden verworfen (Zähler); pdf.js läuft lokal gebündelt wie bei der Planunterlage.
   type Dok = { numPages: number; getPage(n: number): Promise<{ getViewport(o: { scale: number }): { width: number; height: number }; render(o: unknown): { promise: Promise<void>; cancel?: () => void } }>; destroy(): Promise<void> };
   let lauf = 0, doc = null as Dok | null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -108,7 +117,7 @@ export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl 
     status.hidden = false; status.textContent = "Vorschau wird erstellt …";
     if (wahl.ids.size === 0) { status.textContent = "Wählen Sie mindestens eine Variante."; return; }
     try {
-      const bytes = await q.baue({ ids: [...wahl.ids], unterlage: wahl.unterlage, deckkraft: wahl.deckkraft });
+      const bytes = await q.baue({ ids: [...wahl.ids], unterlage: wahl.unterlage, deckkraft: wahl.deckkraft, uebersicht3d: wahl.uebersicht3d });
       if (mein !== lauf) return;
       if (!bytes) { status.textContent = "Nichts zu zeichnen: erst eine Dachfläche anlegen."; return; }
       const pdfjs = await import("pdfjs-dist");
@@ -130,5 +139,5 @@ export async function zeigePdfVorschau(q: VorschauQuelle): Promise<VorschauWahl 
   clearTimeout(timer); lauf++;
   void doc?.destroy();
   if (antwort !== "export" || wahl.ids.size === 0) return null;
-  return { ids: q.liste.filter((v) => wahl.ids.has(v.id)).map((v) => v.id), unterlage: wahl.unterlage, deckkraft: wahl.deckkraft };
+  return { ids: q.liste.filter((v) => wahl.ids.has(v.id)).map((v) => v.id), unterlage: wahl.unterlage, deckkraft: wahl.deckkraft, uebersicht3d: wahl.uebersicht3d };
 }

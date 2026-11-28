@@ -129,7 +129,7 @@ describe("Spatial-Index (Eigenschaft)", () => {
 
 describe("Leistung", () => {
   it("Median-Suche < 2 ms bei 20 000 Segmenten", () => {
-    // Deterministischer Pseudozufall (LCG): Unterlage 300×300 m, Segmente 0,2–5 m + 200 lange Linien.
+    // Deterministischer Pseudozufall (LCG): Planunterlage 300×300 m, Segmente 0,2–5 m + 200 lange Linien.
     let s = 12345;
     const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 0x100000000);
     const segs: SnapSegment[] = [];

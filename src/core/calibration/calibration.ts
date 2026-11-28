@@ -1,5 +1,5 @@
 /**
- * Kalibrierung von Unterlagen (PLAN Schritt 16):Ähnlichkeitsabbildung Unterlage → Welt (m)
+ * Kalibrierung von Planunterlagen (PLAN Schritt 16):Ähnlichkeitsabbildung Planunterlage → Welt (m)
  * aus zwei Passpunkten (Maßstab + Drehung + Verschiebung, keine Spiegelung/Scherung).
  * Rein, ohne DOM. PDF-Einheit = 1 pt = 1/72 in auf Papier.
  */
@@ -20,7 +20,7 @@ export const IDENTITAET: Aehnlichkeit = { a: 1, b: 0, tx: 0, ty: 0 };
 export const anwenden = (t: Aehnlichkeit, p: Vec2): Vec2 =>
   ({ x: t.a * p.x - t.b * p.y + t.tx, y: t.b * p.x + t.a * p.y + t.ty });
 
-/** Maßstabsfaktor s (Meter je Unterlagen-Einheit). */
+/** Maßstabsfaktor s (Meter je Planunterlagen-Einheit). */
 export const faktor = (t: Aehnlichkeit): number => Math.hypot(t.a, t.b);
 /** Drehwinkel in rad. */
 export const drehung = (t: Aehnlichkeit): number => Math.atan2(t.b, t.a);
@@ -58,7 +58,7 @@ export const faktorAusNenner = (nenner: number): number => nenner * PAPIER_M_PRO
 /** Maßstabsnenner n aus Meter je PDF-Einheit. */
 export const nennerAusFaktor = (f: number): number => f / PAPIER_M_PRO_PT;
 
-/** Unterlage 1:n, Ursprung der Unterlage im Welt-Ursprung, keine Drehung. */
+/** Planunterlage 1:n, Ursprung der Planunterlage im Welt-Ursprung, keine Drehung. */
 export function ausNenner(nenner: number): Aehnlichkeit | null {
   if (!(nenner > 0) || !Number.isFinite(nenner)) return null;
   return { a: faktorAusNenner(nenner), b: 0, tx: 0, ty: 0 };
@@ -77,7 +77,7 @@ export function skaliereUm(t: Aehnlichkeit, k: number, halt: Vec2): Aehnlichkeit
 }
 
 /**
- * Zwei-Punkt-Kalibrierung: Der Nutzer wählt zwei Weltpunkte (auf der Unterlage) und gibt die bekannte
+ * Zwei-Punkt-Kalibrierung: Der Nutzer wählt zwei Weltpunkte (auf der Planunterlage) und gibt die bekannte
  * Strecke in m ein. Punkt A bleibt fest, der Maßstab wird so angepasst, dass |AB| = `strecke` ist.
  */
 export function kalibriereStrecke(t: Aehnlichkeit, a: Vec2, b: Vec2, strecke: number): Aehnlichkeit | null {

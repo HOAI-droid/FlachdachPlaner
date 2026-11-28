@@ -11,16 +11,16 @@ Architekten und Zeichner im Büro, die Flachdächer (meist Warmdach mit Gründac
 
 ## Funktionen (V1)
 
-### Unterlage und Zeichnen
-- **PDF- und DXF-Unterlagen** laden und darüberzeichnen (DWG ist ausdrücklich nicht vorgesehen).
+### Planunterlage und Zeichnen
+- **PDF- und DXF-Planunterlagen** laden und darüberzeichnen (DWG ist ausdrücklich nicht vorgesehen).
 - **Menüleiste** (Datei, Bearbeiten, Projekt, Ansicht, Hilfe; in der Desktop-App als natives Menü). Strg+Z / ⌘Z macht einen Schritt rückgängig.
-- **Ebenen** (oberster Eintrag = oberste Zeichenebene, Unterlage ganz unten): Sichtbarkeit, Sperre und Deckkraft je Ebene, gespeichert in der Projektdatei.
+- **Ebenen** (oberster Eintrag = oberste Zeichenebene, Planunterlage ganz unten): Sichtbarkeit, Sperre und Deckkraft je Ebene, gespeichert in der Projektdatei.
 - **Dachaufbau:** je Dachfläche Dämmstärke im Mittel, min. Tiefpunkt und max. Hochpunkt (leer = keine Warnung); beim Setzen des ersten Ablaufs werden Tiefpunktdicke und Koten abgeleitet. Hebt man einen Ablauf von Hand an, ändern sich alle Höhen der Dachfläche sofort.
-- **Unterlage in der Projektdatei:** wahlweise eingebettet (komprimiert, bei PDF nur die gewählte Seite) oder als Verweis auf den Ursprungspfad (Desktop-App).
+- **Planunterlage in der Projektdatei:** wahlweise eingebettet (komprimiert, bei PDF nur die gewählte Seite) oder als Verweis auf den Ursprungspfad (Desktop-App).
 - **Maßstab/Kalibrierung:** Eingabe 1:n oder Zwei-Punkt-Kalibrierung über eine bekannte Strecke; der Maßstab steht in der Statusleiste.
-- **Punktfang:** Endpunkt, Mittelpunkt, Schnittpunkt, Lot, Ortho – auch auf den Linien der Unterlage.
+- **Punktfang:** Endpunkt, Mittelpunkt, Schnittpunkt, Lot, Ortho – auch auf den Linien der Planunterlage.
 - **Zeichenwerkzeuge:** Dachkontur (Rechteck, L, U und freie Formen), Attika, Aufbauten (Lichtkuppel, Lüfter, Aufzug …), Dachterrassen, Türschwellen; Undo/Redo.
-- **Planaktualisierung:** Wird die Unterlage durch eine neue Version ersetzt, werden Maßstab und Lage über zwei Passpunkte übernommen. Die Software meldet gezeichnete Punkte, die um mehr als eine Toleranz (Standard 2 cm) von den neuen Fangpunkten abweichen, und schlägt die Korrektur vor – einzeln oder gesammelt nachziehbar.
+- **Planaktualisierung:** Wird die Planunterlage durch eine neue Version ersetzt, werden Maßstab und Lage über zwei Passpunkte übernommen. Die Software meldet gezeichnete Punkte, die um mehr als eine Toleranz (Standard 2 cm) von den neuen Fangpunkten abweichen, und schlägt die Korrektur vor – einzeln oder gesammelt nachziehbar.
 
 ### Entwässerung
 - **Modus B (V1):** Der Nutzer setzt Entwässerungspunkte, die Software berechnet und prüft.
@@ -59,10 +59,10 @@ Die Prüfliste ist nach Schwere sortiert; ein Klick springt zum betroffenen Obje
 ### Ansichten und Export
 - **2D** mit Koten, Pfeilen, Einzugsflächen, Ablauf-Koten, Ø Gefälledämmung je Dachfläche und Dämmplan inkl. Maßketten.
 - **3D** aus dem Höhenfeld mit wählbarer Überhöhung (1/5/10×) mit Gefällepfeilen; der Dämmplan zeigt dieselbe Dachfläche zusätzlich mit den Plattenfugen quer zum Gefälle (Umschalter Gefälle/Dämmplan in der Kopfzeile).
-- **PDF-Export** (maßstäblich, Vektor) mit Schriftfeld, Legende, kleiner 3D-Übersicht (überhöht, nicht maßstäblich), Nordpfeil und Maßstabsbalken sowie Tabelle der Ablauf-Koten und der mittleren Gefälledämmung.
+- **PDF-Export** (maßstäblich, Vektor) mit Schriftfeld, Legende, kleiner 3D-Übersicht (wählbar: Gefälle oder Dämmplan, überhöht, nicht maßstäblich), Nordpfeil und Maßstabsbalken sowie Tabelle der Ablauf-Koten und der mittleren Gefälledämmung.
 - **Höhen in cm** mit ±-Schaltflächen und Tasten (5 mm je Schritt); Koten, die eine Vorgabe verletzen, sind rot markiert; in 3D stehen die Dämmdicken in cm an den Koten.
 - **Rote Koten:** Verletzt eine Höhenkote die Vorgabe „max. Hochpunkt“ oder „min. Tiefpunkt“ (Dachaufbau), wird genau diese Kote in 2D und im PDF-Gefälleplan rot (fett, mit Ring) markiert; zusätzlich steht der Befund (Wert und Überschreitung in mm) in der Prüfliste. Verglichen wird der gemeldete Wert mit 0,5 mm Toleranz. Grenzen: Es wird die gemeldete Kote markiert, weitere Koten über dem Grenzwert bleiben schwarz.
-- **PDF-Export-Vorschau**: Varianten, Unterlage (an/aus, Deckkraft) und Blatt vor dem Speichern einstellen. Beim Speichern wird gefragt, ob die Unterlage eingebettet wird.
+- **PDF-Export-Vorschau**: Varianten, Planunterlage (an/aus, Deckkraft) und Blatt vor dem Speichern einstellen. Beim Speichern wird gefragt, ob die Planunterlage eingebettet wird.
 - **DXF-Export** mit Layern je Objektart.
 
 ## Regelwerk als Datenpakete (Rule-Packs)
@@ -79,7 +79,7 @@ Projekte merken sich die verwendeten Paketversionen. Neue Ausgaben lassen sich s
 
 - Alles läuft **lokal**: kein Server, kein Login, keine Telemetrie.
 - Projekte sind Dateien (`*.fdp.json`) auf der eigenen Festplatte; Autosave nur lokal (IndexedDB).
-- Unterlagen (PDF/DXF) werden standardmäßig nur per Verweis (Name + Prüfsumme) gespeichert; Einbetten ist optional.
+- Planunterlagen (PDF/DXF) werden standardmäßig nur per Verweis (Name + Prüfsumme) gespeichert; Einbetten ist optional.
 - Der Standort funktioniert offline. Adress-Geocoding gibt es höchstens optional nach ausdrücklicher Zustimmung und sendet nur die eingegebene Adresse.
 - Verteilung über Installer statt öffentlicher Webseite; keine Hersteller- oder Kundendaten auf öffentlichem Hosting.
 
@@ -131,7 +131,7 @@ bash scripts/check.sh   # alles zusammen (Definition of Done je Schritt)
 |---|---|
 | M0 | Grundgerüst (erledigt) |
 | M1 | Rechenkern: Geometrie, Datenmodell, Rule-Packs, Höhenfeld, LES/Dachreiter, Einzugsflächen, Prüfungen, Regenspende |
-| M2 | 2D-Editor: Zeichenfläche, Punktfang, DXF/PDF-Unterlage, Zeichen- und Entwässerungswerkzeuge |
+| M2 | 2D-Editor: Zeichenfläche, Punktfang, DXF/PDF-Planunterlage, Zeichen- und Entwässerungswerkzeuge |
 | M3 | Auswertung in der UI, Standort/Regenspende, Prüfliste, Speichern/Laden, Planaktualisierung, Updates |
 | M4 | Gefälledämmplan (Kern und 2D) |
 | M5 | 3D und PDF/DXF-Export → **V1** |

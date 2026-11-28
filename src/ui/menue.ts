@@ -14,7 +14,7 @@ export const MENUE: readonly MenueGruppe[] = [
   { titel: "Datei", eintraege: [
     { id: "neu", label: "Neu", kurz: "Strg+N" }, { id: "oeffnen", label: "Öffnen …", kurz: "Strg+O" }, { id: "speichern", label: "Speichern …", kurz: "Strg+S" },
     "---",
-    { id: "unterlage-laden", label: "Unterlage laden …" }, { id: "unterlage-einbetten", label: "Unterlage einbetten …" },
+    { id: "unterlage-laden", label: "Planunterlage laden …" },
     "---",
     { id: "export-pdf", label: "Plan als PDF …" }, { id: "export-dxf", label: "Plan als DXF …" },
   ] },

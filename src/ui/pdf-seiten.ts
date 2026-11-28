@@ -19,7 +19,7 @@ export async function waehlePdfSeite(file: File, vorgabe = 1): Promise<number | 
     const canvasse: HTMLCanvasElement[] = [];
     const dlg = oeffneDialog({
       titel: "PDF-Seite wählen",
-      text: `Das PDF hat ${n} Seiten. Welche Seite soll als Unterlage dienen?`,
+      text: `Das PDF hat ${n} Seiten. Welche Seite soll als Planunterlage dienen?`,
       inhalt: raster, breit: true, abbruchId: "abbrechen",
       knoepfe: [{ id: "abbrechen", label: "Abbrechen" }, { id: "ok", label: "Seite übernehmen", primaer: true }],
     });

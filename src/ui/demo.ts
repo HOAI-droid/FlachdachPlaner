@@ -1,6 +1,6 @@
 import type { LayerDraw } from "./canvas/stage";
 
-/** Erzeugt eine Test-Unterlage mit n Linien (nur für Leistungsprüfung, Aufruf mit ?demo=5000). */
+/** Erzeugt eine Test-Planunterlage mit n Linien (nur für Leistungsprüfung, Aufruf mit ?demo=5000). */
 export function demoUnderlay(n: number): { draw: LayerDraw; bounds: [number, number, number, number] } {
   const path = new Path2D();
   const cols = Math.ceil(Math.sqrt(n));

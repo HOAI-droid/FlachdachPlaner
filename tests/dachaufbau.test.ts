@@ -32,6 +32,17 @@ describe("Dachaufbau (Dämmstärke im Mittel, min. Tiefpunkt, max. Hochpunkt)", 
     expect(dach(v).daemmdickeTiefpunkt).toBeCloseTo(dm.tiefpunktDicke, 9);
   });
 
+  it("nur min. Tiefpunkt (ohne Mittel): Tiefpunktdicke folgt dem Tiefpunkt, Mindestdicke 20 mm", () => {
+    let v = setze(mit(start(), { minTiefpunkt: 0.14 }), 10, 5);
+    expect(zMin(v.aktuell)).toBeCloseTo(0.14, 9);
+    expect(dach(v).daemmdickeTiefpunkt).toBeCloseTo(140, 6);
+    expect(computeSlope(v.aktuell).dachflaechen[0]!.daemmung!.tiefpunktDicke).toBeCloseTo(140, 6);
+    v = mit(v, { minTiefpunkt: 0.01 });
+    expect(dach(v).daemmdickeTiefpunkt).toBe(20);
+    v = mit(v, {});
+    expect(dach(v).daemmdickeTiefpunkt).toBeUndefined();
+  });
+
   it("zu kleine Mittelvorgabe: Tiefpunktdicke bleibt bei der Mindestdicke (Mittel liegt dann darüber)", () => {
     const v = setze(mit(start(), { daemmMittel: 30 }), 10, 5);
     expect(dach(v).daemmdickeTiefpunkt).toBe(20);

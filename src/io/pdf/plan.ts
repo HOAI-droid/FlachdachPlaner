@@ -4,19 +4,19 @@
  * Reine Funktion von Modell und Ergebnissen; keine UI-Farben.
  */
 import {
-  anschlussLabel, anschlussStatus, attikaStreifen, dickeAn, dickeRaster, kotenMarken, meshDach, pointInPolygon, pfeilLage, plattenDaemmdicke, polygonCentroid, verletzteKoten,
+  anschlussLabel, anschlussStatus, attikaStreifen, dickeAn, dickeRaster, kotenMarken, meshDach, meshDaemmung, pointInPolygon, pfeilLage, plattenDaemmdicke, polygonCentroid, verletzteKoten,
   type Anschluss, type Befund, type CatchmentResult, type Dachflaeche, type Entwaesserung, type InsulationLayout, type Notwasserstand, type ProjectModel, type SlopeResult, type Vec2,
 } from "../../core/index";
 import { PdfDokument, textBreite, type PdfBild, type PdfSeite, type Punkt } from "./pdf";
 
-/** Unterlage unter dem Plan (Export-Vorschau: ein/aus, Deckkraft). Bild = PDF-Seite als JPEG, Linien = DXF-Strecken in Metern. */
+/** Planunterlage unter dem Plan (Export-Vorschau: ein/aus, Deckkraft). Bild = PDF-Seite als JPEG, Linien = DXF-Strecken in Metern. */
 export type PlanUnterlage = { readonly deckkraft: number } & (
   | { readonly art: "bild"; readonly bild: PdfBild; readonly seiteBreite: number; readonly seiteHoehe: number; readonly t: { readonly a: number; readonly b: number; readonly tx: number; readonly ty: number } }
   | { readonly art: "linien"; readonly segmente: readonly { readonly a: Vec2; readonly b: Vec2 }[] }
 );
 
 export interface PlanEingabe {
-  /** Unterlage unter dem Plan; fehlt sie, erscheint keine. */
+  /** Planunterlage unter dem Plan; fehlt sie, erscheint keine. */
   readonly unterlage?: PlanUnterlage;
   readonly modell: ProjectModel;
   readonly slope: SlopeResult;
@@ -37,6 +37,8 @@ export interface PlanEingabe {
   /** Anschlusshöhen und Notentwässerung (M9); ohne Einträge entfällt das zusätzliche Blatt. */
   readonly anschluesse?: readonly Anschluss[];
   readonly notstaende?: readonly Notwasserstand[];
+  /** 3D-Übersicht im Plankopf-Bereich: Gefälle (Einzugsflächen), Dämmplan (Platten nach Dämmdicke) oder aus. Standard: gefaelle. */
+  readonly uebersicht3d?: "gefaelle" | "daemm" | "aus";
 }
 
 export interface PlanErgebnis {
@@ -316,7 +318,7 @@ function gefaelleplan(s: PdfSeite, a: Abbildung, e: PlanEingabe, unter: () => vo
     const fuell = tint(e.farbe(f.farbe), 0.25);
     for (const p of f.polygone) s.flaeche([p.outer, ...p.holes].map((r) => r.map((v) => a.p(v))), { fuell, breite: 0 });
   }
-  unter(); // Unterlage über den Flächenfüllungen, damit sie auf dem Dach sichtbar bleibt
+  unter(); // Planunterlage über den Flächenfüllungen, damit sie auf dem Dach sichtbar bleibt
   konturen(s, a, e.modell);
   faltlinien(s, a, e.slope);
   // Abläufe zuerst reservieren, damit das Flächenlabel ihnen ausweicht
@@ -462,8 +464,10 @@ function daemmplan(s: PdfSeite, a: Abbildung, e: PlanEingabe, unter: () => void)
  */
 function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   const x0 = SEITE.x0, b = SEITE.x1 - SEITE.x0, y0 = y1 - h, UE = 5;
-  s.text("Übersicht 3D", x0, y1 - 1, { groesse: T.normal, fett: true });
-  const flaechen = meshDach(e.slope, UE).filter((f) => f.art === "dach");
+  const daemm = e.uebersicht3d === "daemm" && e.plan !== null;
+  s.text(daemm ? "Übersicht 3D · Dämmplan" : "Übersicht 3D · Gefälle", x0, y1 - 1, { groesse: T.normal, fett: true });
+  const flaechen = daemm ? meshDaemmung(e.slope, e.plan!, UE).filter((f) => f.art === "platte") : meshDach(e.slope, UE).filter((f) => f.art === "dach");
+  const dd = flaechen.map((f) => f.dicke ?? 0), dMin = Math.min(...dd), dMax = Math.max(...dd);
   const yaw = 0.6, pitch = 0.9, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const pr = (p: { x: number; y: number; z: number }) => { const rx = p.x * cy - p.y * sy, ry = p.x * sy + p.y * cy; return { x: rx, y: p.z * cp + ry * sp, t: ry * cp - p.z * sp }; };
   const items = flaechen.map((f) => {
@@ -481,7 +485,8 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   const ox = x0 + rand + (bw - (maxX - minX) * k) / 2, oy = y0 + rand + (bh - (maxY - minY) * k) / 2;
   const sp2 = (p: { x: number; y: number }) => ({ x: ox + (p.x - minX) * k, y: oy + (p.y - minY) * k });
   // Farbe wie im Plan: Einzugsfläche, in der der Facettenschwerpunkt liegt
-  const farbeVon = (f: { outer: readonly { x: number; y: number }[] }): string => {
+  const farbeVon = (f: { outer: readonly { x: number; y: number }[]; dicke?: number; zusatzlagen?: number }): string => {
+    if (daemm) return (f.zusatzlagen ?? 0) > 0 ? "#F6DF7A" : tint("#2F6F9F", 0.12 + 0.5 * (dMax > dMin ? ((f.dicke ?? 0) - dMin) / (dMax - dMin) : 0));
     const c = { x: f.outer.reduce((a, p) => a + p.x, 0) / f.outer.length, y: f.outer.reduce((a, p) => a + p.y, 0) / f.outer.length };
     const t = e.catchments.flaechen.find((q) => q.polygone.some((pg) => pointInPolygon(c, pg) !== "outside"));
     return tint(e.farbe(t ? t.farbe : 0), 0.25);
@@ -489,10 +494,10 @@ function uebersicht3d(s: PdfSeite, e: PlanEingabe, y1: number, h = 52): number {
   for (const i of items.sort((a, c) => c.t - a.t)) {
     s.flaeche(i.ringe.map((r) => r.map(sp2)), { fuell: farbeVon(i.f), breite: 0 });
     const r = (i.ringe[0] ?? []).map(sp2);
-    r.forEach((a, n) => { if (!i.f.stumm?.[n]) s.linie([a, r[(n + 1) % r.length]!], { breite: LW.fein }); });
+    r.forEach((a, n) => { if (daemm || !i.f.stumm?.[n]) s.linie([a, r[(n + 1) % r.length]!], { breite: LW.fein }); });
     for (const h of i.ringe.slice(1)) { const q = h.map(sp2); s.linie(q, { breite: LW.fein, zu: true }); }
   }
-  s.text(`Überhöhung ${UE}×, nicht maßstäblich`, x0 + 1, y0 + 2.4, { groesse: T.klein });
+  s.text(daemm ? `Überhöhung ${UE}×, Farbe = Dämmdicke, nicht maßstäblich` : `Überhöhung ${UE}×, nicht maßstäblich`, x0 + 1, y0 + 2.4, { groesse: T.klein });
   return y0;
 }
 
@@ -562,7 +567,7 @@ function anschlussBlatt(s: PdfSeite, e: PlanEingabe): void {
   ], zeilenNt.length ? zeilenNt : [["–", "", "", "", "", ""]]);
 }
 
-/** Unterlage hinter dem Plan, auf den Planausschnitt geklippt; Bild transparent, DXF-Linien grau mit Transparenz. */
+/** Planunterlage hinter dem Plan, auf den Planausschnitt geklippt; Bild transparent, DXF-Linien grau mit Transparenz. */
 function zeichneUnterlage(s: PdfSeite, a: Abbildung, u: PlanUnterlage): void {
   s.klippAnfang(PLAN.x0, PLAN.y0, PLAN.x1, PLAN.y1);
   if (u.art === "bild") {
@@ -604,7 +609,7 @@ export function baueVariantenPdf(vs: readonly VariantenPlan[], titel?: string): 
       nordpfeil(s, PLAN.x0 + 8, PLAN.y1 - 26);
       massstabsbalken(s, a, PLAN.x0 + 20, PLAN.y0 + 3);
       const yl = b.legende(s, PLAN.y1 - 4);
-      const y = uebersicht3d(s, e, yl - 3);
+      const y = e.uebersicht3d === "aus" ? yl - 3 : uebersicht3d(s, e, yl - 3);
       tabellen(s, e, y - 7);
       schriftfeld(s, e, b.titel, a.massstab, `${nr}/${gesamt}`);
     }
