@@ -1,7 +1,7 @@
 /** UI-Steuerung der Bearbeitung (PLAN Schritte 15–17): Werkzeuge, Verlauf, Unterlage, Panels, Zeichnung. */
 import {
   abbrechen, abschliessen, ablaeufeHinzufuegen, schlageAblaeufeVor, attikaGesamtFlaeche, attikaGesamtLaenge, attikaLaenge, attikaSegmentFlaeche, attikaStreifen, attikaUmlaufend,
-  aufbauFlaeche, ausfuehren, ausPasspunkten, findeAbweichungen, TOLERANZ_STANDARD, uebernehmeVorschlaege, verschiebePunkte, verschiebeEntwaesserung, computeAnschluesse, computeNotwasserstaende, setAttikaOberkante, setTuerschwelleOberkante, setTuerschwelleRinne, setWandanschlussOberkante, setWandanschlussLaenge, setAufbauOberkante, setBelagDicke, setUeberlaufKante, setDachaufbau, mitAbleitung, dachaufbauVon, type LesGriff, createProjekt, projektAusModell, createSnapIndex, modellFuerVariante, mitModell, setzeProjektangaben, legeVarianteAn, benenneVarianteUm, loescheVariante, aufVariante, befehlVarianteAnlegen, befehlVarianteLoeschen, befehlVarianteUmbenennen, istProjektGeaendert, wechsleVariante, vorschlagVariantenName, VARIANTEN_NAME_MAX, variantenListe, serializeProjekt, dachNetto, entfernePunkt, faktor, kannRueckgaengig,
+  aufbauFlaeche, ausfuehren, ausPasspunkten, findeAbweichungen, TOLERANZ_STANDARD, uebernehmeVorschlaege, verschiebePunkte, verschiebeEntwaesserung, computeAnschluesse, computeNotwasserstaende, setAttikaOberkante, setTuerschwelleOberkante, setTuerschwelleRinne, setWandanschlussOberkante, setWandanschlussLaenge, setAufbauOberkante, setBelagDicke, setzeAchsvorgabe, setzeAblaufAchse, setUeberlaufKante, setDachaufbau, mitAbleitung, dachaufbauVon, type LesGriff, createProjekt, projektAusModell, createSnapIndex, modellFuerVariante, mitModell, setzeProjektangaben, legeVarianteAn, benenneVarianteUm, loescheVariante, aufVariante, befehlVarianteAnlegen, befehlVarianteLoeschen, befehlVarianteUmbenennen, istProjektGeaendert, wechsleVariante, vorschlagVariantenName, VARIANTEN_NAME_MAX, variantenListe, serializeProjekt, dachNetto, entfernePunkt, faktor, kannRueckgaengig,
   kannWiederholen, kalibriereStrecke, kantenTreffer, klick, konturFlaeche, konturUmfang, loesche, neuerVerlauf,
   neuerZustand, nennerAusFaktor, nennerSetzen, projektSegmente, rueckgaengig, setAttikaBreite, setTuerschwelleBreite,
   setzeAttikaBreite, setzeSchwellenBreite, setzeAblaufZ, setEntwaesserungTyp, setEntwaesserungZ, setGullyVerbindung, snap, ausrichten, winkelGrad, pointInPolygon, waehleWerkzeug, wiederholen, zonenFlaeche, zuPasspunkten, entwSegment, dachAn, intersection, setzeTrennBreite, trennStreifen,
@@ -896,6 +896,37 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       row("Notwasserstand (Schätzung)", x.wasserstand === null ? "–" : `${zahl(x.wasserstand, 3)} m`, "not-wasser"));
   }
   /** Dachaufbau: drei Eingaben (Dämmstärke im Mittel, min. Tiefpunkt, max. Hochpunkt) + abgeleitete Höhen live. */
+  /** Kehlen-Ausrichtung der Dachfläche: Automatisch, fester Winkel (absolut zur x-Achse) oder parallel zu einer Konturkante. */
+  function panelKehlen(p: HTMLElement, d: Dachflaeche) {
+    const g = ergebnis?.slope.dachflaechen.find((x) => x.dachflaecheId === d.id);
+    const v = d.achsvorgabe ?? { modus: "auto" as const };
+    const mitAttika = new Set(d.attika.map((a) => a.kante));
+    const kanten = d.kontur.map((a, i) => {
+      const b = d.kontur[(i + 1) % d.kontur.length]!;
+      return { id: a.id, text: `Kante ${i + 1} (${zahl(Math.hypot(b.x - a.x, b.y - a.y), 2)} m${mitAttika.has(a.id) ? ", Attika" : ""})`, attika: mitAttika.has(a.id) };
+    }).sort((a, b) => Number(b.attika) - Number(a.attika));
+    const f = el("div", "field"), l = el("label", "", "Kehlen-Ausrichtung"), sel = el("select");
+    sel.id = "f-achse-modus"; l.htmlFor = sel.id; sel.dataset.k = "achse-modus";
+    for (const [w, t] of [["auto", "Automatisch (längste Kante)"], ["winkel", "Winkel"], ["kante", "An Kante ausrichten"]] as const) { const o = el("option", "", t); o.value = w; sel.append(o); }
+    sel.value = v.modus;
+    sel.addEventListener("change", () => {
+      const grad = Math.round((g?.achseGrad ?? 0) * 10) / 10;
+      fuehreAus(setzeAchsvorgabe(d.id, sel.value === "winkel" ? { modus: "winkel", grad } : sel.value === "kante" && kanten[0] ? { modus: "kante", kanteId: kanten[0].id } : { modus: "auto" }));
+      refresh();
+    });
+    f.append(l, sel); p.append(f);
+    if (v.modus === "winkel") {
+      p.append(feldOpt("Winkel zur x-Achse", v.grad, "achse-winkel", (w) => { if (w !== undefined && Number.isFinite(w)) { fuehreAus(setzeAchsvorgabe(d.id, { modus: "winkel", grad: w })); refresh(); } }, "", "°", 1));
+    } else if (v.modus === "kante") {
+      const f2 = el("div", "field"), l2 = el("label", "", "Kante"), s2 = el("select");
+      s2.id = "f-achse-kante"; l2.htmlFor = s2.id; s2.dataset.k = "achse-kante";
+      for (const k of kanten) { const o = el("option", "", k.text); o.value = k.id; s2.append(o); }
+      s2.value = v.kanteId;
+      s2.addEventListener("change", () => { fuehreAus(setzeAchsvorgabe(d.id, { modus: "kante", kanteId: s2.value })); refresh(); });
+      f2.append(l2, s2); p.append(f2);
+    }
+    if (g) p.append(row("Kehlenachse", `${zahl(g.achseGrad, 1)}°`, "achse-grad"));
+  }
   function panelDachaufbau(p: HTMLElement, d: Dachflaeche) {
     const w = dachaufbauVon(d);
     const setze = (n: Partial<Record<keyof typeof w, number | undefined>>) => {
@@ -928,6 +959,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
           row("Attika Länge", meter(attikaGesamtLaenge(d), 2), "attika-laenge"),
           row("Attika Fläche", quadratmeter(attikaGesamtFlaeche(d), 2), "attika-flaeche"));
         p.append(feldCm("Belagdicke (Kies, Platten, Gründach)", d.belagDicke, 100, "belag-dicke", (v) => { fuehreAus(setBelagDicke(d.id, null, v === undefined ? v : Math.max(0, v))); refresh(); }, "0"));
+        panelKehlen(p, d);
         panelDachaufbau(p, d);
         { const b = el("div", "pad"); b.append(button("Abläufe vorschlagen", () => schlageVor(d.id))); p.append(b); }
         break;
@@ -995,6 +1027,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
           f.append(l, sel); p.append(f);
         } else p.append(el("div", "note", "Kein Produkt im Pack verfügbar."));
         if (x.art === "gully") {
+          p.append(feldOpt("Achse (Winkel zur x-Achse, überschreibt Dachfläche)", x.achseGrad, "ablauf-achse", (v) => { fuehreAus(setzeAblaufAchse(d.id, x.id, v === undefined || !Number.isFinite(v) ? null : v)); refresh(); }, "wie Dachfläche", "°", 1));
           const f = el("div", "field"), l = el("label", "", "Verbunden mit"), sel = el("select");
           sel.id = "f-verbunden"; l.htmlFor = sel.id;
           const keine = el("option", "", "keine"); keine.value = ""; sel.append(keine);
@@ -1108,6 +1141,15 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
   function zeichneSymbole(ctx: CanvasRenderingContext2D, vp: Viewport) {
     const px = 1 / vp.scale;
     const belegung = geteilteBelegung(vp);
+    const gewaehlt = auswahl?.art === "dach" ? modell().dachflaechen.find((x) => x.id === auswahl!.dachId) : undefined;
+    const ga = gewaehlt ? ergebnis?.slope.dachflaechen.find((x) => x.dachflaecheId === gewaehlt.id) : undefined;
+    if (gewaehlt && ga && gewaehlt.kontur.length) {
+      // Vorschau der Kehlenachse (gestrichelt, 4 m) durch den Konturmittelpunkt
+      const n = gewaehlt.kontur.length, cx = gewaehlt.kontur.reduce((s, q) => s + q.x, 0) / n, cy = gewaehlt.kontur.reduce((s, q) => s + q.y, 0) / n;
+      const w = (ga.achseGrad * Math.PI) / 180, dx = Math.cos(w) * 2, dy = Math.sin(w) * 2;
+      ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = css("--accent", "#c2410c"); ctx.lineWidth = 1.5 * px;
+      ctx.beginPath(); ctx.moveTo(cx - dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke(); ctx.restore();
+    }
     for (const d of modell().dachflaechen) {
       for (const e of d.entwaesserung) zeichneEntwaesserung(ctx, vp, d, e, belegung, ergebnis?.eids.get(`${d.id}/${e.id}`), ansicht === "gefaelle");
       for (const t of [...d.tuerschwellen.map((x) => ({ lage: x.lage, breite: x.breite })), ...(d.wandanschluesse ?? []).map((x) => ({ lage: x.lage, breite: x.laenge }))]) {

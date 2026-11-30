@@ -28,6 +28,7 @@ Architekten und Zeichner im Büro, die Flachdächer (meist Warmdach mit Gründac
   - Gully, Notablauf, **Dachreiter** (mit exakten Herstellermaßen) und **Linienentwässerung (LES)** (z. B. Bauder: Gefälle längs 1 %, quer 4 %, diagonal 3,5 %, Keil 6,00 m × 1,50 m je Seite, 10 → 70 mm).
   - Abläufe lassen sich nach dem Markieren mit der Maus ziehen (Fang wie beim Zeichnen, ein Undo-Schritt, Esc bricht ab).
   - Herstellerdaten stammen aus Datenpaketen, nicht aus dem Code. Es gibt keine LES-Sets.
+  - **Kehlen-Ausrichtung:** Die Kehlen und Grate folgen einer Achse je Dachfläche. Standard ist „Automatisch“ (längste Konturkante). Alternativ gibt man einen festen Winkel (absolut zur x-Achse, 10° ≡ 100°) ein oder richtet die Achse an einer Konturkante bzw. Attika aus. Einzelne Gullys können mit eigenem Winkel abweichen. Im Plan zeigt eine gestrichelte Linie die Achse der gewählten Dachfläche.
 - **Modus C (V1.1):** Die Software schlägt Anzahl und Position der Abläufe sowie die Gefälleaufteilung vor.
 
 ### Berechnung
