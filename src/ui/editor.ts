@@ -1027,7 +1027,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
           f.append(l, sel); p.append(f);
         } else p.append(el("div", "note", "Kein Produkt im Pack verfügbar."));
         if (x.art === "gully") {
-          p.append(feldOpt("Achse (Winkel zur x-Achse, überschreibt Dachfläche)", x.achseGrad, "ablauf-achse", (v) => { fuehreAus(setzeAblaufAchse(d.id, x.id, v === undefined || !Number.isFinite(v) ? null : v)); refresh(); }, "wie Dachfläche", "°", 1));
+          p.append(feldOpt("Achse (überschreibt Dachfläche)", x.achseGrad, "ablauf-achse", (v) => { fuehreAus(setzeAblaufAchse(d.id, x.id, v === undefined || !Number.isFinite(v) ? null : v)); refresh(); }, "wie Dachfläche, ° zur x-Achse", "°", 1));
           const f = el("div", "field"), l = el("label", "", "Verbunden mit"), sel = el("select");
           sel.id = "f-verbunden"; l.htmlFor = sel.id;
           const keine = el("option", "", "keine"); keine.value = ""; sel.append(keine);
@@ -1147,7 +1147,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       // Vorschau der Kehlenachse (gestrichelt, 4 m) durch den Konturmittelpunkt
       const n = gewaehlt.kontur.length, cx = gewaehlt.kontur.reduce((s, q) => s + q.x, 0) / n, cy = gewaehlt.kontur.reduce((s, q) => s + q.y, 0) / n;
       const w = (ga.achseGrad * Math.PI) / 180, dx = Math.cos(w) * 2, dy = Math.sin(w) * 2;
-      ctx.save(); ctx.setLineDash([6 * px, 4 * px]); ctx.strokeStyle = css("--accent", "#c2410c"); ctx.lineWidth = 1.5 * px;
+      ctx.save(); ctx.setLineDash([12 * px, 4 * px, 2 * px, 4 * px]); ctx.strokeStyle = css("--accent", "#c2410c"); ctx.lineWidth = 2.5 * px;
       ctx.beginPath(); ctx.moveTo(cx - dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke(); ctx.restore();
     }
     for (const d of modell().dachflaechen) {
