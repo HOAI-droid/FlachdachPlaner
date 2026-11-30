@@ -6,7 +6,7 @@ import { dist, distPointSegment } from "../geometry/segment";
 import { konturKante } from "../model/model";
 import { idsDerDachflaechen, reservierteIds } from "../model/varianten";
 import type {
-  AttikaSegment, Dachflaeche, Entwaesserung, EntwaesserungsArt, Gully, Id, Koordinate, Kontur, KonturPunkt, PackRef, ProjectModel, Regenspende,
+  Achsvorgabe, AttikaSegment, Dachflaeche, Entwaesserung, EntwaesserungsArt, Gully, Id, Koordinate, Kontur, KonturPunkt, PackRef, ProjectModel, Regenspende,
   Tuerschwelle, Unterlage, Wandanschluss, Zone,
 } from "../model/types";
 import type { RainData } from "../rain/rain";
@@ -297,6 +297,39 @@ export function setUeberlaufKante(dachId: Id, id: Id, kante: number | undefined)
   };
 }
 
+// ---------- Pyramidenachse (Ausrichtung der Kehlen/Grate) ----------
+const gleicheVorgabe = (a: Achsvorgabe | undefined, b: Achsvorgabe): boolean =>
+  a !== undefined && a.modus === b.modus &&
+  (a.modus !== "winkel" || a.grad === (b as { grad: number }).grad) &&
+  (a.modus !== "kante" || a.kanteId === (b as { kanteId: Id }).kanteId);
+
+/**
+ * Achsvorgabe der Dachfläche setzen; `{ modus: "auto" }` entfernt das Feld (Datei byte-gleich wie ohne).
+ * Nicht endlicher Winkel oder unbekannte Kante ändern nichts. Unverändert → kein Undo-Schritt.
+ */
+export function setzeAchsvorgabe(dachId: Id, vorgabe: Achsvorgabe): Befehl {
+  return {
+    label: "Achsausrichtung ändern",
+    anwenden: (m) => mapDach(m, dachId, (d) => {
+      if (vorgabe.modus === "auto") return mitFeld(d, "achsvorgabe", undefined);
+      if (vorgabe.modus === "winkel" && !Number.isFinite(vorgabe.grad)) return d;
+      if (vorgabe.modus === "kante" && !d.kontur.some((p) => p.id === vorgabe.kanteId)) return d;
+      if (gleicheVorgabe(d.achsvorgabe, vorgabe)) return d;
+      const v: Achsvorgabe = vorgabe.modus === "winkel" ? { modus: "winkel", grad: vorgabe.grad } : { modus: "kante", kanteId: vorgabe.kanteId };
+      return { ...d, achsvorgabe: v };
+    }),
+  };
+}
+
+/** Eigene Pyramidenachse (Grad, absolut, mod 90°) eines Gullys/Notablaufs; `null` = Achse der Dachfläche. */
+export function setzeAblaufAchse(dachId: Id, ablaufId: Id, grad: number | null): Befehl {
+  return {
+    label: "Ablaufachse ändern",
+    anwenden: (m) => (grad !== null && !Number.isFinite(grad) ? m : mapEntw(m, dachId, ablaufId, (e) =>
+      (e.art === "gully" || e.art === "notablauf" ? mitFeld(e, "achseGrad", grad ?? undefined) : e))),
+  };
+}
+
 const ART_NAME: Record<EntwaesserungsArt, string> = { gully: "Gully", notablauf: "Notablauf", dachreiter: "Dachreiter", les: "LES" };
 
 /** Pack-Verweis samt Pack-Version (landet in `ProjectModel.packVersionen`). */
@@ -571,6 +604,13 @@ function kantenPunkt(k: Kontur, kante: Id, abstand: number): Vec2 | undefined {
  * (Attika liegt immer außen, beide Hälften füllen zusammen den Streifen). Aufbauten, Zonen und Abläufe
  * gehen an den Teil, in dem sie liegen; was im Streifen liegt, entfällt. Weniger als 2 Teile: keine Änderung.
  */
+function kantenAchseAlsWinkel(d: Dachflaeche): Achsvorgabe | undefined {
+  const v = d.achsvorgabe;
+  if (v?.modus !== "kante") return v;
+  const k = konturKante(d.kontur, v.kanteId);
+  return k ? { modus: "winkel", grad: (Math.atan2(k[1].y - k[0].y, k[1].x - k[0].x) * 180) / Math.PI } : undefined;
+}
+
 export function trenneDachflaeche(dachId: Id, a: Vec2, b: Vec2, breite: number = STANDARD_ATTIKA_BREITE): Befehl {
   return {
     label: "Dachfläche trennen",
@@ -583,6 +623,8 @@ export function trenneDachflaeche(dachId: Id, a: Vec2, b: Vec2, breite: number =
       const roh = difference([{ outer: d.kontur, holes: [] }], [{ outer: streifen, holes: [] }])
         .map((p) => p.outer).filter((r) => r.length >= 3 && ringArea(r) > TRENN_TOL * TRENN_TOL);
       if (roh.length < 2) return m;
+      // Achsvorgabe übernehmen; ein Kantenbezug wird zum Winkel (die Teile haben neue Konturpunkt-IDs).
+      const achsvorgabe = kantenAchseAlsWinkel(d);
 
       const l = dist(a, b), u = { x: (b.x - a.x) / l, y: (b.y - a.y) / l }, nv = { x: -u.y, y: u.x };
       const s = (p: Vec2) => nv.x * (p.x - a.x) + nv.y * (p.y - a.y);
@@ -669,6 +711,7 @@ export function trenneDachflaeche(dachId: Id, a: Vec2, b: Vec2, breite: number =
           ...(d.daemmdickeTiefpunkt !== undefined ? { daemmdickeTiefpunkt: d.daemmdickeTiefpunkt } : {}),
           ...(d.daemmMittel !== undefined ? { daemmMittel: d.daemmMittel } : {}),
           ...(d.belagDicke !== undefined ? { belagDicke: d.belagDicke } : {}),
+          ...(achsvorgabe !== undefined ? { achsvorgabe } : {}),
         };
       });
       const dachflaechen = [...m.dachflaechen.slice(0, idx), ...teile, ...m.dachflaechen.slice(idx + 1)];

@@ -4,7 +4,7 @@ export {
 } from "./history";
 export {
   addAufbau, addDachflaeche, addDachreiter, addLes, addPunktablauf, addTerrasse, addTuerschwelle, addWandanschluss, loesche, neueIds, setAttika, setAttikaBreite,
-  setAttikaOberkante, setAufbauOberkante, setBelagDicke, setTuerschwelleOberkante, setTuerschwelleRinne, setUeberlaufKante, setWandanschlussLaenge,
+  setAttikaOberkante, setAufbauOberkante, setBelagDicke, setTuerschwelleOberkante, setTuerschwelleRinne, setUeberlaufKante, setzeAblaufAchse, setzeAchsvorgabe, setWandanschlussLaenge,
   setWandanschlussOberkante,
   setAttikaUmlaufend, setEntwaesserungTyp, setEntwaesserungZ, setGullyVerbindung, setRegenManuell, setStandort, setTuerschwelleBreite, setUnterlage, trenneDachflaeche, trennStreifen, verschiebeEntwaesserung, type Auswahl, type IdPraefix, type LesGriff, type TypWahl,
 } from "./commands";

@@ -165,6 +165,8 @@ interface EntwaesserungBasis {
 export interface Gully extends EntwaesserungBasis {
   readonly art: "gully";
   readonly position: Vec2;
+  /** Pyramidenachse dieses Ablaufs in Grad (absolut zur x-Achse, mod 90°); fehlt = Achse der Dachfläche. */
+  readonly achseGrad?: number;
   /**
    * Verbundener Gully derselben Dachfläche (optional): beide wirken als eine waagerechte Kehle
    * zwischen den Gullys statt als zwei Punkte (Voraussetzung: gleiche Kote z). Fehlt = einzeln.
@@ -174,6 +176,8 @@ export interface Gully extends EntwaesserungBasis {
 export interface Notablauf extends EntwaesserungBasis {
   readonly art: "notablauf";
   readonly position: Vec2;
+  /** Wie Gully; ohne Wirkung, solange Notabläufe keine Höhenquelle sind. */
+  readonly achseGrad?: number;
   /** Überflutungskante in m über `z` (seit v4, ≥ 0), Nutzerwert; fehlt = Pack-Wert. */
   readonly ueberlaufKante?: number;
 }
@@ -195,6 +199,16 @@ export type EntwaesserungsArt = Entwaesserung["art"];
 
 export type DachflaechenTyp = "dach" | "terrasse";
 
+/**
+ * Ausrichtung der Kehlen/Grate (Pyramidenachse) einer Dachfläche. "auto" (= fehlt): längste
+ * Konturkante, eingerastet; "winkel": absolut zur x-Achse in Grad, mod 90° (10° ≡ 100°);
+ * "kante": parallel zur Konturkante mit Startpunkt-ID `kanteId`.
+ */
+export type Achsvorgabe =
+  | { readonly modus: "auto" }
+  | { readonly modus: "winkel"; readonly grad: number }
+  | { readonly modus: "kante"; readonly kanteId: Id };
+
 export interface Dachflaeche {
   readonly id: Id;
   readonly name: string;
@@ -215,6 +229,8 @@ export interface Dachflaeche {
   readonly daemmMittel?: number;
   /** Belagdicke (Kies, Platten, Gründach) in m (seit v4, ≥ 0); fehlt = 0. Zonen können abweichen. */
   readonly belagDicke?: number;
+  /** Pyramidenachse (Ausrichtung der Kehlen/Grate); fehlt = Auto. */
+  readonly achsvorgabe?: Achsvorgabe;
 }
 
 /** Passpunkt: Punkt in Unterlagenkoordinaten ↔ Weltkoordinate (m). */

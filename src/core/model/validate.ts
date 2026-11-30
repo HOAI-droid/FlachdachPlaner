@@ -192,10 +192,12 @@ function pruefeEntwaesserung(c: Pruefer, p: string, v: unknown, kanten: Map<stri
   if (!c.oneOf(sub(p, "art"), v["art"], ["gully", "notablauf", "dachreiter", "les"] as const)) return;
   const art = v["art"];
   const extra = art === "dachreiter" ? ["lage"] : art === "les" ? ["von", "bis"] : ["position"];
-  const optional = art === "gully" ? ["verbundenMit"] : art === "notablauf" || art === "dachreiter" ? c.ab4(["ueberlaufKante"]) : [];
+  const optional = art === "gully" ? ["verbundenMit", ...c.ab4(["achseGrad"])]
+    : art === "notablauf" ? c.ab4(["ueberlaufKante", "achseGrad"]) : art === "dachreiter" ? c.ab4(["ueberlaufKante"]) : [];
   const o = c.obj(p, v, [...basis, ...extra], optional);
   if (!o) return;
   c.optNum(p, o, "ueberlaufKante", { min: 0 });
+  c.optNum(p, o, "achseGrad");
   c.id(sub(p, "id"), o["id"]);
   // Nur Form; ein fehlender/fremder Partner ist ein Hinweis der Gefälleplanung, kein Ladefehler.
   if (art === "gully") c.optStr(p, o, "verbundenMit");
@@ -210,9 +212,20 @@ function pruefeEntwaesserung(c: Pruefer, p: string, v: unknown, kanten: Map<stri
   } else c.vec(sub(p, "position"), o["position"]);
 }
 
+/** Achsvorgabe: Form und endliche Zahl; eine fehlende Kante ist ein Hinweis der Gefälleplanung (Fallback Auto). */
+function pruefeAchsvorgabe(c: Pruefer, p: string, v: unknown): void {
+  if (!isObj(v)) { c.err(p, "Objekt erwartet"); return; }
+  if (!c.oneOf(sub(p, "modus"), v["modus"], ["auto", "winkel", "kante"] as const)) return;
+  const m = v["modus"];
+  const o = c.obj(p, v, m === "winkel" ? ["modus", "grad"] : m === "kante" ? ["modus", "kanteId"] : ["modus"]);
+  if (!o) return;
+  if (m === "winkel") c.num(sub(p, "grad"), o["grad"]);
+  if (m === "kante") c.str(sub(p, "kanteId"), o["kanteId"], { nichtLeer: true });
+}
+
 function pruefeDach(c: Pruefer, p: string, v: unknown): void {
   const o = c.obj(p, v, ["id", "name", "typ", "kontur", "aufbauten", "zonen", "vorgaben", "attika", "tuerschwellen", "entwaesserung"],
-    ["daemmdickeTiefpunkt", "daemmMittel", ...c.ab4(["belagDicke", "wandanschluesse"])]);
+    ["daemmdickeTiefpunkt", "daemmMittel", ...c.ab4(["belagDicke", "wandanschluesse", "achsvorgabe"])]);
   if (!o) return;
   c.optNum(p, o, "daemmdickeTiefpunkt", { min: 0 });
   c.optNum(p, o, "daemmMittel", { min: 0, max: 1000 });
@@ -222,6 +235,7 @@ function pruefeDach(c: Pruefer, p: string, v: unknown): void {
   c.oneOf(sub(p, "typ"), o["typ"], ["dach", "terrasse"] as const);
   const kanten = c.kontur(sub(p, "kontur"), o["kontur"]);
   c.vorgaben(sub(p, "vorgaben"), o["vorgaben"]);
+  if (o["achsvorgabe"] !== undefined) pruefeAchsvorgabe(c, sub(p, "achsvorgabe"), o["achsvorgabe"]);
 
   c.arr(sub(p, "aufbauten"), o["aufbauten"])?.forEach((e, i) => {
     const q = sub(sub(p, "aufbauten"), i);

@@ -48,7 +48,7 @@ const projektIds = (p: Projekt): Id[] => p.varianten.flatMap((v) => [v.id, ...id
 /**
  * Kopie der Dachflächen mit neuen IDs (`${präfix}${n}`, n oberhalb aller belegten Nummern des Präfixes,
  * deterministisch in Listenreihenfolge). Bezüge `kante`, `lage.kante` (Schwellen, Wandanschlüsse, Dachreiter)
- * und `verbundenMit` werden umgeschrieben.
+ * `verbundenMit` und `achsvorgabe.kanteId` werden umgeschrieben.
  */
 export function kopiereDachflaechen(ds: readonly Dachflaeche[], belegt: Iterable<Id>): Dachflaeche[] {
   const max = new Map<string, number>();
@@ -83,6 +83,7 @@ export function kopiereDachflaechen(ds: readonly Dachflaeche[], belegt: Iterable
   const lage = (l: KantenPosition): KantenPosition => ({ ...l, kante: ref(l.kante) });
   return gerueste.map((d) => ({
     ...d,
+    ...(d.achsvorgabe?.modus === "kante" ? { achsvorgabe: { modus: "kante" as const, kanteId: ref(d.achsvorgabe.kanteId) } } : {}),
     attika: d.attika.map((a) => ({ ...a, kante: ref(a.kante) })),
     tuerschwellen: d.tuerschwellen.map((t) => ({ ...t, lage: lage(t.lage) })),
     ...(d.wandanschluesse ? { wandanschluesse: d.wandanschluesse.map((w) => ({ ...w, lage: lage(w.lage) })) } : {}),

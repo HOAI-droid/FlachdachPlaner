@@ -1,6 +1,6 @@
 /**
  * Entwässerungselemente → Quellen des Höhenfelds (PLAN A2/A2a, Schritt 6).
- * - Gully: Punktquelle, Abstandsmaß in Dachachse. Verbundene Gullys (`verbundenMit`, gleiche Kote):
+ * - Gully: Punktquelle, Abstandsmaß in Dachachse bzw. eigener Achse (`achseGrad`). Verbundene Gullys (`verbundenMit`, gleiche Kote):
  *   eine Strecke A–B wie die LES (waagerechte Kehle), die Punktquellen entfallen. Sonst Hinweis, einzeln.
  * - Notablauf und Not-Dachreiter: keine Quelle (nur Nachweis Jahrhundertregen, Anzeige/Export); nur Lageprüfung.
  * - LES: Strecke von (tieferes Ende, Kote z) → bis; die Gefälledämmung bildet eine waagerechte
@@ -17,6 +17,7 @@ import type { Polygon, Vec2 } from "../geometry/types";
 import { konturKante } from "../model/model";
 import type { Dachflaeche, Dachreiter, Gully, Id, Linienentwaesserung, PackRef } from "../model/types";
 import type { DachreiterEintrag, LesEintrag, PackKopf, RulePack } from "../rules/types";
+import { achseAusGrad } from "./hoehenfeld";
 import type { DachreiterLage, Ebene, Hoehenquelle, LesKeil, LesKeilSeite, SlopeHinweis } from "./types";
 
 const umfang = (p: Polygon) => [p.outer, ...p.holes].reduce((s, r) =>
@@ -114,7 +115,11 @@ export function quellenAus(
           const l = Math.hypot(b.position.x - e.position.x, b.position.y - e.position.y);
           const achse = { x: (b.position.x - e.position.x) / l, y: (b.position.y - e.position.y) / l };
           out.quellen.push({ ablaufId: e.id, partnerId: b.id, position: { ...e.position }, bis: { ...b.position }, achse, z: e.z });
-        } else out.quellen.push({ ablaufId: e.id, position: { ...e.position }, bis: { ...e.position }, achse: dachAchse, z: e.z });
+        } else {
+          // Eigene Achse des Gullys (ohne Einrasten) überschreibt die Dachachse; verbundene Gullys folgen der Strecke.
+          const achse = e.achseGrad !== undefined && Number.isFinite(e.achseGrad) ? achseAusGrad(e.achseGrad) : dachAchse;
+          out.quellen.push({ ablaufId: e.id, position: { ...e.position }, bis: { ...e.position }, achse, z: e.z });
+        }
         break;
       }
       case "les":

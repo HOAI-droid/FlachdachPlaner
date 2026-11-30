@@ -195,6 +195,8 @@ export interface ZonenGefaelle {
 
 export interface DachGefaelle {
   readonly dachflaecheId: Id;
+  /** Verwendete Pyramidenachse der Dachfläche in Grad, [0°, 90°) (Gullys mit `achseGrad` weichen ab). */
+  readonly achseGrad: number;
   readonly feld: Hoehenfeld;
   /** Facetten der Hauptfläche und aller Zonen (Zonenfacetten mit `zoneId`). */
   readonly facetten: readonly Facette[];
@@ -219,7 +221,7 @@ export type SlopeHinweisCode =
   | "keine-ablaeufe" | "ablauf-ausserhalb" | "gefaelle-null" | "pack-ungeprueft"
   | "les-typ-fehlt" | "les-laenge-null" | "les-laenge-abweichend" | "les-zu-lang" | "les-pack-inkonsistent" | "les-gefaelle-ungueltig"
   | "dachreiter-masse-fehlen" | "dachreiter-lage-ungueltig" | "zone-ausserhalb" | "zonen-ueberlappen"
-  | "gully-verbindung-hoehe" | "gully-verbindung-ungueltig";
+  | "gully-verbindung-hoehe" | "gully-verbindung-ungueltig" | "achse-kante-fehlt" | "achsen-abweichend";
 
 export interface SlopeHinweis {
   readonly code: SlopeHinweisCode;

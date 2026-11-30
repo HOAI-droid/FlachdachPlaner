@@ -9,6 +9,7 @@
 import { pointInPolygon } from "../geometry/polygon";
 import { distPointSegment } from "../geometry/segment";
 import type { Polygon, Ring, Vec2 } from "../geometry/types";
+import type { Dachflaeche } from "../model/types";
 import type { Ebene, Hoehenfeld, Hoehenquelle } from "./types";
 
 export type Seite = 0 | 1 | 2 | 3;
@@ -29,6 +30,58 @@ export function dachachse(kontur: Ring): Vec2 {
   }
   const w = ((winkel % VIERTELKREIS) + VIERTELKREIS) % VIERTELKREIS;
   return w === 0 ? { x: 1, y: 0 } : { x: Math.cos(w), y: Math.sin(w) };
+}
+
+/** Achsrichtung zum Winkel `grad` (absolut zur x-Achse), auf [0°, 90°) reduziert; 0° → exakt (1, 0). */
+export function achseAusGrad(grad: number): Vec2 {
+  const w = ((grad % 90) + 90) % 90;
+  return w === 0 ? { x: 1, y: 0 } : { x: Math.cos((w * Math.PI) / 180), y: Math.sin((w * Math.PI) / 180) };
+}
+
+/** Winkel der Achse in Grad, auf [0°, 90°) reduziert (Anzeige). */
+export function achsGrad(achse: Vec2): number {
+  const w = ((((Math.atan2(achse.y, achse.x) * 180) / Math.PI) % 90) + 90) % 90;
+  return w >= 90 - 1e-9 ? 0 : w;
+}
+
+/** Gleiche Achse modulo Vierteldrehung (L∞-Metrik invariant), Toleranz in Grad. */
+export function gleicheAchse(a: Vec2, b: Vec2, tolGrad = 1e-6): boolean {
+  const d = Math.abs(achsGrad(a) - achsGrad(b));
+  return Math.min(d, 90 - d) <= tolGrad;
+}
+
+export interface Achsaufloesung {
+  /** Verwendete Achse (Einheitsvektor, Winkel in [0°, 90°)). */
+  readonly achse: Vec2;
+  /** Winkel der Achse in Grad, [0°, 90°). */
+  readonly grad: number;
+  /** true: Vorgabe „kante“ nicht auflösbar (Kante fehlt oder Länge 0), Auto verwendet. */
+  readonly fallback: boolean;
+}
+
+/**
+ * Pyramidenachse der Dachfläche aus `achsvorgabe`: fehlt/„auto“ = längste Konturkante, eingerastet
+ * (bisheriges Verhalten); „winkel“ = absolut, mod 90°; „kante“ = parallel zur Konturkante mit
+ * Startpunkt `kanteId`. „winkel“/„kante“ rasten nicht ein. Nicht auflösbare Kante → Auto, `fallback`.
+ */
+export function achseVon(d: Pick<Dachflaeche, "kontur" | "achsvorgabe">): Achsaufloesung {
+  const v = d.achsvorgabe;
+  const auto = (fallback: boolean): Achsaufloesung => {
+    const achse = achseEingerastet(d.kontur, dachachse(d.kontur));
+    return { achse, grad: achsGrad(achse), fallback };
+  };
+  if (!v || v.modus === "auto") return auto(false);
+  if (v.modus === "winkel") {
+    if (!Number.isFinite(v.grad)) return auto(false);
+    const achse = achseAusGrad(v.grad);
+    return { achse, grad: achsGrad(achse), fallback: false };
+  }
+  const i = d.kontur.findIndex((p) => p.id === v.kanteId);
+  if (i < 0) return auto(true);
+  const a = d.kontur[i]!, b = d.kontur[(i + 1) % d.kontur.length]!;
+  if (Math.hypot(b.x - a.x, b.y - a.y) <= 1e-9) return auto(true);
+  const achse = achseAusGrad((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI);
+  return { achse, grad: achsGrad(achse), fallback: false };
 }
 
 /**

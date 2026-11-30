@@ -18,7 +18,7 @@ import type { Polygon, Ring, Vec2 } from "../geometry/types";
 import { dachPolygon } from "../model/model";
 import type { Dachflaeche, ProjectModel, Zone } from "../model/types";
 import {
-  LAGE_TOL, SEITEN, achseEingerastet, aktiveEbene, auswerten, dachachse, differenz, ebeneDer, hoeheAm, quellAbstand, quellLaenge, quellenAngeglichen,
+  LAGE_TOL, SEITEN, achseVon, achsGrad, aktiveEbene, auswerten, differenz, gleicheAchse, ebeneDer, hoeheAm, quellAbstand, quellLaenge, quellenAngeglichen,
   seitenRichtung, teilquellen, type Teilquelle,
 } from "./hoehenfeld";
 import { taschenBaum, teilbaum, type Tasche } from "./geodaetisch";
@@ -45,12 +45,18 @@ export function computeSlope(m: ProjectModel, opt: SlopeOptionen = {}): SlopeRes
 function dachGefaelle(d: Dachflaeche, s: number, opt: SlopeOptionen, hinweise: SlopeHinweis[]): DachGefaelle {
   const dach = dachPolygon(d);
   // Lagetoleranz (LAGE_TOL): Achse einrasten, fast fluchtende Punktabläufe angleichen (gegen Scheinkehlen).
-  const achse = achseEingerastet(d.kontur, dachachse(d.kontur));
+  // Achsvorgabe (auto = längste Kante, eingerastet; winkel/kante ohne Einrasten), je Gully überschreibbar.
+  const vorgabe = achseVon(d);
+  const achse = vorgabe.achse;
+  if (vorgabe.fallback) {
+    hinweise.push({ code: "achse-kante-fehlt", dachflaecheId: d.id, meldung:
+      "Achsvorgabe: Bezugskante gibt es nicht mehr; Achse automatisch aus der längsten Konturkante." });
+  }
   const q = quellenAus(d, dach, achse, opt.packs ?? [], (h) => hinweise.push({ ...h, dachflaecheId: d.id }));
   const basis: Hoehenfeld = { gefaelle: s, achse, quellen: quellenAngeglichen(q.quellen, achse) };
   let feld = basis;
   const leer = (): DachGefaelle => ({
-    dachflaecheId: d.id, feld, facetten: [], linien: [], koten: [], hochpunkt: null, tiefpunkt: null, pfeile: [], daemmung: null,
+    dachflaecheId: d.id, achseGrad: vorgabe.grad, feld, facetten: [], linien: [], koten: [], hochpunkt: null, tiefpunkt: null, pfeile: [], daemmung: null,
     daemmungHaupt: null, zonen: [], les: q.les, dachreiter: q.dachreiter,
   });
   if (q.quellen.length === 0) {
@@ -82,6 +88,7 @@ function dachGefaelle(d: Dachflaeche, s: number, opt: SlopeOptionen, hinweise: S
     : null;
   const zonen = zonenTeile.map((z) => zonenGefaelle(z.zone, z.polygone, box, basis, baeume, d, opt));
 
+  achsenHinweise(d, basis.quellen, [...linien, ...zonen.flatMap((z) => z.linien)], hinweise);
   const facetten = [...facettenHaupt, ...zonen.flatMap((z) => z.facetten)];
   const alleKoten = [...koten, ...zonen.flatMap((z) => z.koten)];
   const pfeile: Gefaellepfeil[] = facetten.filter((f) => f.gefaelle > 0).map((f) => ({
@@ -92,6 +99,23 @@ function dachGefaelle(d: Dachflaeche, s: number, opt: SlopeOptionen, hinweise: S
     ...leer(), facetten, linien, koten, hochpunkt: extrem(alleKoten, 1), tiefpunkt: extrem(alleKoten, -1), pfeile,
     daemmung, daemmungHaupt, zonen,
   };
+}
+
+/** Info je Paar benachbarter Abläufe (gemeinsamer Grat), deren Pyramidenachsen abweichen. */
+function achsenHinweise(d: Dachflaeche, quellen: readonly Hoehenquelle[], linien: readonly Faltlinie[], hinweise: SlopeHinweis[]): void {
+  const punkt = new Map(quellen.filter((x) => quellLaenge(x) <= EPS).map((x) => [x.ablaufId, x]));
+  const gemeldet = new Set<string>();
+  for (const l of linien) {
+    if (l.art !== "grat") continue;
+    const [a, b] = [punkt.get(l.ablaufIds[0]), punkt.get(l.ablaufIds[1])];
+    if (!a || !b || a.ablaufId === b.ablaufId || gleicheAchse(a.achse, b.achse)) continue;
+    const key = [a.ablaufId, b.ablaufId].sort().join("|");
+    if (gemeldet.has(key)) continue;
+    gemeldet.add(key);
+    const name = (id: string) => d.entwaesserung.find((e) => e.id === id)?.name || id;
+    hinweise.push({ code: "achsen-abweichend", dachflaecheId: d.id, objektId: a.ablaufId,
+      meldung: `Achsen benachbarter Abläufe weichen ab: ${name(a.ablaufId)} ${achsGrad(a.achse).toFixed(1)}°, ${name(b.ablaufId)} ${achsGrad(b.achse).toFixed(1)}°.` });
+  }
 }
 
 // ---------- Zonen/Stufen (Schritt 8) ----------
