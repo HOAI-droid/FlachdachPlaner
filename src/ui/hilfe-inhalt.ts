@@ -97,7 +97,7 @@ export const HILFE: readonly HilfeKapitel[] = [
       "Linienentwässerung (L): Rinne; Anfang (tiefer Punkt) und Ende anklicken.",
     ),
     bild("werkzeug-gully", "Gully-Werkzeug aktiv: unten steht die nächste Aktion, rechts die Eigenschaften des gewählten Ablaufs."),
-    p("Wählen Sie einen Ablauf mit dem Auswahlwerkzeug an, dann ändern Sie rechts unter Eigenschaften seine Tiefenlage z (in cm, mit den Knöpfen − und + in 0,5-cm-Schritten) und das Produkt (Typ)."),
+    p("Wählen Sie einen Ablauf mit dem Auswahlwerkzeug an, dann ändern Sie rechts unter Eigenschaften seine Tiefenlage z (in cm, mit den Knöpfen − und + in 0,5-cm-Schritten) und das Produkt (Typ). Bei einem Gully können Sie außerdem die Ausrichtung der Gefälleflächen drehen, siehe Kapitel „Kehlen ausrichten“."),
     bild("eigenschaften-gully", "Eigenschaften eines Gullys: Tiefenlage z, Typ, Verbunden mit, Löschen. Darunter die Ergebnisse."),
     beispiel("Beispiel: Der Gully A1 liegt auf +0,100 m, A2 auf 0,000 m. Das Programm rechnet daraus für jede Ecke die Höhe und die nötige Dämmstärke."),
     tipp("Die Tiefenlage z ist die Höhe der Ablaufunterkante. Ein tieferer Ablauf bedeutet ein tieferes Gefälle zu ihm hin und damit mehr Dämmung an den hohen Stellen."),
@@ -113,6 +113,19 @@ export const HILFE: readonly HilfeKapitel[] = [
     ),
     p("Alle Höhen geben Sie in cm ein. Die Knöpfe − und + ändern den Wert um 0,5 cm, auch die Pfeiltasten funktionieren im Feld."),
     tipp("Setzen Sie nur die Werte, die Sie wirklich vorgeben wollen. Das Programm leitet den Rest ab. Ein gesetzter Min. Tiefpunkt wirkt auch ohne Dämmstärke im Mittel."),
+  ] },
+  { id: "kehlen", titel: "Kehlen ausrichten (Gefälleverlauf drehen)", bloecke: [
+    p("Um jeden Ablauf bildet das Programm vier Gefälleflächen. Wo zwei Flächen aufeinandertreffen, entstehen die Kehlen (Linien, in denen das Wasser zusammenläuft) und die Grate. Standardmäßig richtet das Programm sie an der längsten Kante der Dachkontur aus. Für schiefe oder verwinkelte Dächer können Sie die Richtung selbst bestimmen."),
+    p("Klicken Sie mit dem Auswahlwerkzeug (V) in die Dachfläche. Rechts unter Eigenschaften steht das Feld Kehlen-Ausrichtung:"),
+    liste(
+      "Automatisch (längste Kante): Voreinstellung, wie bisher.",
+      "Winkel: Sie geben den Winkel in Grad ein, gemessen zur waagerechten x-Achse des Plans. 30 und 120 ergeben dasselbe, weil sich die Fläche alle 90° wiederholt.",
+      "An Kante ausrichten: Die Achse läuft parallel zu einer Konturkante. Kanten mit Attika stehen in der Liste oben. Verschieben Sie später einen Eckpunkt, dreht die Achse mit.",
+    ),
+    p("Die Zeile Kehlenachse zeigt die verwendete Richtung in Grad. Im Plan erscheint bei gewählter Dachfläche eine Strich-Punkt-Linie durch die Dachmitte. Sie zeigt die Achse, die Kehlen verlaufen im 45°-Winkel dazu. Die Gefälleflächen und alle Ergebnisse werden sofort neu berechnet."),
+    p("Einzelne Abläufe können abweichen: Wählen Sie einen Gully an und tragen Sie unter Achse (überschreibt Dachfläche) einen eigenen Winkel ein. Leer lassen heißt: wie die Dachfläche."),
+    beispiel("Beispiel: Ein Dach liegt im Plan um 30° gedreht, aber die längste Kante ist die falsche Bezugskante. Wählen Sie Winkel und tragen Sie 30 ein, dann verlaufen die Kehlen parallel zu den Wänden. Oder wählen Sie An Kante ausrichten und die Attika-Kante, an der Sie sich orientieren wollen."),
+    tipp("Mit Rückgängig (Strg+Z) kommen Sie jederzeit zur vorherigen Ausrichtung zurück. Wenn benachbarte Abläufe verschiedene Winkel haben, weist das Programm im Ergebnis darauf hin, weil dort schräge Grate entstehen."),
   ] },
   { id: "ansichten", titel: "Ansichten: 2D, 3D, Gefälle, Dämmplan", bloecke: [
     p("Oben in der Kopfzeile schalten Sie um zwischen:"),
