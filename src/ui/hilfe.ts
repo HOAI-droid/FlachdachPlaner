@@ -36,7 +36,7 @@ function baueBlock(b: HilfeBlock, ladeBeispiel: () => void): HTMLElement {
     case "beispiel": return mk("div", "hilfe-box beispiel", b.text);
     case "bild": {
       const f = mk("figure", "hilfe-bild"), url = bildUrl(b.name);
-      if (url) { const i = mk("img"); i.src = url; i.alt = b.unterschrift; i.loading = "lazy"; f.append(i); }
+      if (url) { const i = mk("img"); i.src = url; i.alt = b.unterschrift; i.loading = "lazy"; i.title = "Klicken zum Vergrößern"; i.addEventListener("click", () => f.classList.toggle("gross")); f.append(i); }
       f.append(mk("figcaption", "", b.unterschrift));
       return f;
     }
