@@ -69,6 +69,14 @@ export const HILFE: readonly HilfeKapitel[] = [
       "Mit dem Regler neben Planunterlage rechts unter Ebenen stellen Sie ein, wie kräftig die Unterlage erscheint.",
       "Zeichnen Sie die Dachkontur wie gewohnt darüber. Der Fang rastet an Ecken und Linien der Unterlage ein.",
     ),
+    p("Bei DXF-Dateien schalten Sie unter Planunterlage einzelne Layer mit Häkchen ein und aus. Bei PDF-Dateien steht dort das Feld Maßstab 1 : n. Tragen Sie zum Beispiel 100 ein, wenn der Plan im Maßstab 1:100 vorliegt."),
+    p("Planunterlage austauschen … lädt eine neuere Fassung des Plans. Das Programm legt sie über die alte, richtet sie über zwei Passpunkte (Neu 1/Alt 1, Neu 2/Alt 2, dann Ausrichten) aus und listet die Abweichungen:"),
+    liste(
+      "Jede Zeile zeigt alte und vorgeschlagene Koordinate und den Abstand in cm. Übernehmen setzt den Punkt auf den Vorschlag, Belassen lässt ihn.",
+      "Setzen schreibt die zwei eingegebenen Koordinaten (x, y) von Hand.",
+      "Alle übernehmen / Alle belassen erledigt alles auf einmal. Die Toleranz in cm legt fest, ab welchem Abstand eine Abweichung gemeldet wird.",
+    ),
+    p("Planunterlage entfernen nimmt die Unterlage wieder weg. Ihre Zeichnung bleibt erhalten."),
     tipp("Bei DXF-Dateien ist der Maßstab meist schon richtig. Prüfen Sie ihn trotzdem mit einer bekannten Strecke."),
   ] },
   { id: "kontur", titel: "Dach zeichnen", bloecke: [
@@ -114,6 +122,39 @@ export const HILFE: readonly HilfeKapitel[] = [
     p("Alle Höhen geben Sie in cm ein. Die Knöpfe − und + ändern den Wert um 0,5 cm, auch die Pfeiltasten funktionieren im Feld."),
     tipp("Setzen Sie nur die Werte, die Sie wirklich vorgeben wollen. Das Programm leitet den Rest ab. Ein gesetzter Min. Tiefpunkt wirkt auch ohne Dämmstärke im Mittel."),
   ] },
+  { id: "aufbau", titel: "Dachaufbau, Zonen und Anschlüsse", bloecke: [
+    p("Klicken Sie mit dem Auswahlwerkzeug (V) auf ein Objekt, dann zeigt Eigenschaften genau dessen Werte. Alle Höhen geben Sie in cm ein."),
+    p("Dachfläche gewählt:"),
+    liste(
+      "Fläche, Fläche netto, Umfang, Attika Länge und Attika Fläche werden angezeigt.",
+      "Belagdicke: gilt für die ganze Dachfläche. Leer heißt 0.",
+      "Dachaufbau: Dämmstärke im Mittel, Min. Tiefpunkt z und Max. Hochpunkt z. Darunter zeigt das Programm Tiefpunkt z, Hochpunkt z und Dämmung T / Ø / max (dünnste, mittlere und dickste Stelle in cm).",
+      "Abläufe vorschlagen: platziert Gullys automatisch (ein Rückgängig-Schritt). Das Ergebnis erscheint als Hinweis im Werkzeug-Bereich, die Vorschläge können Sie danach einzeln verschieben oder löschen.",
+    ),
+    p("Zone (Aufbau mit anderem Belag): Eigene Belagdicke. Ist das Feld leer, gilt die Belagdicke der Dachfläche."),
+    p("Aufbau (zum Beispiel Lichtkuppel): Das Feld OK Aufsetzkranz nimmt die Oberkante des Aufbaus auf."),
+    p("Anschlüsse: Attika (OK Attika), Türschwelle (OK Schwelle, Häkchen Rinne vor Tür) und Wandanschluss (OK Anschluss) haben Breite beziehungsweise Länge. Das Programm rechnet je Anschluss live:"),
+    liste(
+      "OK fertig max: höchste Oberkante der fertigen Oberfläche an dieser Stelle.",
+      "Anschlusshöhe vorhanden: eingegebene Oberkante minus OK fertig max.",
+      "Anschlusshöhe soll: Mindesthöhe laut Regelwerk, wie im Regelwerk-Paket hinterlegt.",
+      "Erforderliche OK: Oberkante, die Sie mindestens brauchen, damit die Sollhöhe erreicht wird.",
+    ),
+    beispiel("Beispiel: OK fertig max 0,120 m, Sollhöhe 0,150 m: Die Erforderliche OK ist 0,270 m. Tragen Sie bei OK Attika zum Beispiel 0,250 ein, meldet das Programm „Zu niedrig“."),
+    tipp("Fehlt die Sollhöhe, erscheint „Regel anschlusshoehe fehlt im Pack“. Die Werte stammen aus dem Regelwerk-Paket und sind als ungeprüft gekennzeichnet, prüfen Sie sie vor dem Einsatz."),
+  ] },
+  { id: "notablauf", titel: "Notablauf, Dachreiter und Linienentwässerung", bloecke: [
+    p("Beim Notablauf und beim Dachreiter prüft das Programm, bei welchem Wasserstand das Wasser ablaufen würde:"),
+    liste(
+      "Überlaufkante über z [m]: Höhe der Überlaufkante über der Tiefenlage. Leer heißt: Wert des Produkts aus dem Regelwerk-Paket.",
+      "Kante (Pack) und Kante wirksam: der Wert aus dem Paket und der tatsächlich verwendete Wert (Nutzer, wenn Sie einen eingetragen haben).",
+      "Überfallhöhe (Schätzung) und Notwasserstand (Schätzung): grobe Werte, die Sie nicht als Nachweis verwenden dürfen.",
+    ),
+    p("Liegt die Kante unter der Hauptentwässerung, meldet die Prüfliste einen Befund. Das Feld Produkt (Typ) bietet die Hersteller-Typen aus dem Regelwerk-Paket an. Ohne Paket steht dort „Kein Produkt im Pack verfügbar“."),
+    p("Bei einem Gully können Sie mit Verbunden mit einen zweiten Gully koppeln. Beide sollten gleich tief liegen. Dann verläuft zwischen ihnen eine waagerechte Kehle, und sie wirken wie eine Rinne. Bei unterschiedlicher Tiefe oder unklarer Partnerschaft wirkt jeder Gully einzeln, und die Prüfliste meldet es."),
+    p("Verschieben: Ablauf anklicken und mit der Maus ziehen. Der Fang arbeitet wie beim Zeichnen, das Ziehen ist ein einziger Rückgängig-Schritt, Esc bricht ab."),
+    tipp("Beim Werkzeug Gully, Notablauf, Dachreiter oder Linienentwässerung steht im Werkzeug-Bereich die Tiefenlage z und das Produkt, das neue Abläufe bekommen."),
+  ] },
   { id: "kehlen", titel: "Kehlen ausrichten (Gefälleverlauf drehen)", bloecke: [
     p("Um jeden Ablauf bildet das Programm vier Gefälleflächen. Wo zwei Flächen aufeinandertreffen, entstehen die Kehlen (Linien, in denen das Wasser zusammenläuft) und die Grate. Standardmäßig richtet das Programm sie an der längsten Kante der Dachkontur aus. Für schiefe oder verwinkelte Dächer können Sie die Richtung selbst bestimmen."),
     p("Klicken Sie mit dem Auswahlwerkzeug (V) in die Dachfläche. Rechts unter Eigenschaften steht das Feld Kehlen-Ausrichtung:"),
@@ -126,6 +167,15 @@ export const HILFE: readonly HilfeKapitel[] = [
     p("Einzelne Abläufe können abweichen: Wählen Sie einen Gully an und tragen Sie unter Achse (überschreibt Dachfläche) einen eigenen Winkel ein. Leer lassen heißt: wie die Dachfläche."),
     beispiel("Beispiel: Ein Dach liegt im Plan um 30° gedreht, aber die längste Kante ist die falsche Bezugskante. Wählen Sie Winkel und tragen Sie 30 ein, dann verlaufen die Kehlen parallel zu den Wänden. Oder wählen Sie An Kante ausrichten und die Attika-Kante, an der Sie sich orientieren wollen."),
     tipp("Mit Rückgängig (Strg+Z) kommen Sie jederzeit zur vorherigen Ausrichtung zurück. Wenn benachbarte Abläufe verschiedene Winkel haben, weist das Programm im Ergebnis darauf hin, weil dort schräge Grate entstehen."),
+  ] },
+  { id: "ebenen", titel: "Ebenen ein- und ausblenden", bloecke: [
+    p("Rechts im Bereich Ebenen steht je Zeichenebene eine Zeile. Von oben nach unten: Koten & Anschlüsse, Abläufe, Gefälle & Beschriftung, Konturen, Dämmplan, Einzugsflächen und ganz unten die Planunterlage."),
+    liste(
+      "Auge: Ebene ein- oder ausblenden.",
+      "Schloss: Ebene sperren. Gesperrte Objekte lassen sich nicht anklicken oder verschieben. Die Planunterlage hat kein Schloss.",
+      "Regler: Deckkraft von 5 bis 100 %.",
+    ),
+    tipp("Blenden Sie Einzugsflächen oder Koten aus, wenn der Plan zu voll wirkt. Die Einstellung wird mit dem Projekt gespeichert."),
   ] },
   { id: "ansichten", titel: "Ansichten: 2D, 3D, Gefälle, Dämmplan", bloecke: [
     p("Oben in der Kopfzeile schalten Sie um zwischen:"),
@@ -176,7 +226,7 @@ export const HILFE: readonly HilfeKapitel[] = [
       "Blatt: Gefälleplan, Gefälledämmplan oder beide.",
     ),
     p("Der Plan ist maßstäblich (Vorschlag: der kleinste genormte Maßstab, in dem alles passt) und enthält Plankopf, Legende, Nordpfeil, Maßstabsbalken und Tabellen."),
-    p("Datei → Plan als DXF … schreibt dieselben Linien für CAD-Programme."),
+    p("Datei → Plan als DXF … schreibt dieselben Linien für CAD-Programme, getrennt nach Layern."),
   ] },
   { id: "tipps", titel: "Tastatur und Tipps", bloecke: [
     liste(
@@ -185,6 +235,8 @@ export const HILFE: readonly HilfeKapitel[] = [
       "Strg+N Neu · Strg+O Öffnen · Strg+S Speichern · Strg+Z Rückgängig · Strg+Umschalt+Z Wiederholen · Entf Löschen · F1 Anleitung (auf dem Mac ⌘ statt Strg)",
       "Mausrad zoomen · Leertaste + ziehen oder mittlere Maustaste verschieben · Esc bricht ein Werkzeug ab",
     ),
+    p("Softwareupdate: Hilfe → Softwareupdate … öffnet das Update-Fenster. Unter Quelle tragen Sie die Adresse (https://) oder über Ordner wählen … einen Ordner mit neuen Regelwerk-Paketen ein. Nach Updates suchen fragt nur eine Liste ab, Laden übernimmt ein bestätigtes Paket, Beim Start prüfen wiederholt die Suche bei jedem Programmstart. Es werden nie Projektdaten übertragen."),
+    p("Unter Pack-Versionen (Rollback) wählen Sie, welche Version eines Pakets gelten soll. Neu berechnen wendet die Auswahl auf das Projekt an. Das Projekt merkt sich die verwendeten Versionen."),
     p("Häufige Fragen:"),
     liste(
       "Warum ist „Dämmplan“ leer? Es fehlt mindestens ein Ablauf. Setzen Sie einen Gully.",
