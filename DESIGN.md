@@ -109,6 +109,8 @@ Fokus (alle): `outline: 2px solid var(--accent); outline-offset: 1px`, nur `:foc
 
 **Dialoge:** max. 560 px breit, `--surface`, `--shadow-1`, Backdrop `rgb(0 0 0 / .3)`. Buttons rechts unten, Primär ganz rechts.
 
+**Anleitung (Hilfe, F1):** Dialog `.breit.hilfe-dialog`, 1040 px breit (Ausnahme von den 560 px), links Kapitelliste 220 px (aktiv: `--accent-soft` mit 3-px-Balken in `--accent`), rechts Inhalt mit max. 70 Zeichen Textbreite; Tipp-Kasten `--accent-soft`, Beispiel-Kasten `--surface-2`, Bilder mit `--line`-Rand und Bildunterschrift in `--text-muted`.
+
 **Menüleiste und Seitenleiste (M10):** Menüleiste in der Kopfzeile (Tokens `--surface`, `--line`, `--accent-soft`, Kürzel rechts, ⌘ auf macOS). Seitenleiste nur Ebenen (Reihenfolge von oben, Auge/Sperre/Deckkraft-Regler je Zeile), Eigenschaften (je Auswahl, Dachfläche mit Block „Dachaufbau“ und Feld „Kehlen-Ausrichtung“: Select Automatisch/Winkel/An Kante, Gradfeld bzw. Kanten-Select, Zeile „Kehlenachse“; Vorschau als gestrichelte Linie in `--accent`) und Ergebnis; seltene Einstellungen in Dialogen.
 
 ## 6. Zeichenfläche und Plansymbole

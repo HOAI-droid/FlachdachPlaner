@@ -58,6 +58,8 @@ pub fn run() {
                 .build()?;
             let fenster = SubmenuBuilder::new(app, "Fenster").minimize().maximize().build()?;
             let hilfe = SubmenuBuilder::new(app, "Hilfe")
+                .item(&punkt("hilfe", "Anleitung …", Some("F1"))?)
+                .separator()
                 .item(&punkt("update", "Softwareupdate …", None)?)
                 .build()?;
             let mut menue = MenuBuilder::new(app);

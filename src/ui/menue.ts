@@ -33,7 +33,7 @@ export const MENUE: readonly MenueGruppe[] = [
     "---",
     { id: "thema", label: "Hell / Dunkel umschalten" },
   ] },
-  { titel: "Hilfe", eintraege: [{ id: "update", label: "Softwareupdate …" }] },
+  { titel: "Hilfe", eintraege: [{ id: "hilfe", label: "Anleitung …", kurz: "F1" }, "---", { id: "update", label: "Softwareupdate …" }] },
 ];
 
 /** HTML-Menüleiste; ruft `aktion(id)` auf. Im Desktop-App-Fenster nicht gemountet (natives Menü). */

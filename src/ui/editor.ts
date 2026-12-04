@@ -25,6 +25,7 @@ import { geteilteBelegung, neuerDurchgang } from "./zeichnen";
 import type { Shell } from "./shell";
 import { deckkraft, dxfModell, ladeDxf, ladePdf, pdfModell, setzeDeckkraft, sha256, type UnterlageUI } from "./underlay";
 import { frageSpeichern, oeffneDialog } from "./dialog";
+import { beispielModell, zeigeHilfe } from "./hilfe";
 import { gibDateiAus, leseDatei, waehleUnterlagePfad } from "./datei-ausgabe";
 import { entpackeUnterlage, packeUnterlage } from "./einbetten";
 import { oeffneAngabenDialog } from "./angaben";
@@ -552,11 +553,11 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
     if (a === "speichern") return await speichereProjekt();
     return true;
   }
-  async function neuesProjekt() {
-    if (!(await darfVerwerfen("dem Anlegen eines neuen Projekts"))) return;
-    verlauf = neuerVerlauf(createProjekt("Neues Projekt", new Date().toISOString())); markiereGespeichert(); auswahl = null; unterlage = null; unterlageBytes = null; unterlagePfad = null; offeneUnterlage = null;
+  async function neuesProjekt(start?: ProjectModel) {
+    if (!(await darfVerwerfen(start ? "dem Laden des Beispielprojekts" : "dem Anlegen eines neuen Projekts"))) return;
+    verlauf = neuerVerlauf(start ? projektAusModell(start) : createProjekt("Neues Projekt", new Date().toISOString())); markiereGespeichert(); auswahl = null; unterlage = null; unterlageBytes = null; unterlagePfad = null; offeneUnterlage = null;
     uebernehmeAnsicht(undefined); einbetten = false; einbettenEntschieden = false; gespeichertEinbetten = false; tausch = null; kal = {}; meldung = null; z = neuerZustand(); stage.setLayer("unterlage", null);
-    projektMeldung = "Neues Projekt angelegt.";
+    projektMeldung = start ? "Beispielprojekt geladen." : "Neues Projekt angelegt.";
     refresh();
   }
   let anschlussCache: { schluessel: object; m: ProjectModel; daten: ReturnType<typeof anschlussDaten> } | null = null;
@@ -1438,6 +1439,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       return;
     }
     if (e.altKey) return;
+    if (k === "f1") { e.preventDefault(); if (!istTauri()) aktion("hilfe"); return; } // in der Desktop-App löst das native Menü (Accelerator) aus
     if (k === "enter") { if (z.entwurf.length) { e.preventDefault(); wende(abschliessen(z, modell())); } }
     else if (k === "escape") { if (ziehAbbrechen()) return; if (z.entwurf.length || kal.p1 || erfasst.length) { z = abbrechen(z); kal = {}; vergissErfasste(); refresh(); } else if (z.tool !== "select") setzeWerkzeug("select"); else setzeAuswahl(null); }
     else if (k === "backspace") { if (z.entwurf.length) { e.preventDefault(); z = entfernePunkt(z); refresh(); } }
@@ -1471,6 +1473,7 @@ export function mountEditor(shell: Shell, stage: Stage): Editor {
       case "angaben": return void oeffneAngabenDialog(modell().meta, setzeAngaben);
       case "standort": return zeigePanel("Standort & Regenspende", shell.panels.standort);
       case "varianten": return zeigeLebendig("Varianten", blockVarianten);
+      case "hilfe": return zeigeHilfe(() => neuesProjekt(beispielModell()));
       case "update": return zeigePanel("Softwareupdate", shell.panels.update);
       case "unterlage-laden": return void waehleUnterlageDatei();
       case "modus-2d": return shell.setModus("2d");

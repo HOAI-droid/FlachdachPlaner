@@ -231,3 +231,23 @@ button, input, select { font: inherit; color: inherit; }
 .vorschau-bild { min-width: 0; background: var(--surface-2); border: 1px solid var(--line); padding: var(--sp-2); overflow: auto; max-height: calc(100vh - 220px); }
 .vorschau-bild canvas { box-shadow: var(--shadow-1); background: #fff; }
 @media (max-width: 760px) { .vorschau { grid-template-columns: 1fr; } }
+
+/* Anleitung (Hilfe) */
+.dialog-bg .dialog.breit.hilfe-dialog { width: min(1040px, calc(100vw - var(--sp-6))); }
+.hilfe { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--sp-4); height: min(620px, calc(100vh - 14rem)); }
+.hilfe-nav { display: flex; flex-direction: column; gap: 2px; overflow: auto; border-right: 1px solid var(--line); padding-right: var(--sp-3); }
+.hilfe-kapitel { text-align: left; border: 0; background: none; color: var(--text); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-1); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.hilfe-kapitel:hover { background: var(--surface-2); }
+.hilfe-kapitel[aria-current="true"] { background: var(--accent-soft); color: var(--text); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.hilfe-inhalt { overflow: auto; padding-right: var(--sp-3); font-size: var(--fs-md); line-height: var(--lh-md); }
+.hilfe-titel { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); font-weight: 600; }
+.hilfe-p { margin: 0 0 var(--sp-3); max-width: 70ch; }
+.hilfe-liste { margin: 0 0 var(--sp-3); padding-left: var(--sp-5); max-width: 70ch; }
+.hilfe-liste li { margin-bottom: var(--sp-1); }
+.hilfe-box { margin: 0 0 var(--sp-3); padding: var(--sp-3); border-radius: var(--r-1); border: 1px solid var(--line); max-width: 70ch; }
+.hilfe-box.tipp { background: var(--accent-soft); }
+.hilfe-box.beispiel { background: var(--surface-2); }
+.hilfe-bild { margin: 0 0 var(--sp-4); }
+.hilfe-bild img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-1); }
+.hilfe-bild figcaption { margin-top: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); }
+.hilfe-inhalt > .btn { margin-bottom: var(--sp-3); }

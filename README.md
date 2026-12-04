@@ -14,6 +14,7 @@ Architekten und Zeichner im Büro, die Flachdächer (meist Warmdach mit Gründac
 ### Planunterlage und Zeichnen
 - **PDF- und DXF-Planunterlagen** laden und darüberzeichnen (DWG ist ausdrücklich nicht vorgesehen).
 - **Menüleiste** (Datei, Bearbeiten, Projekt, Ansicht, Hilfe; in der Desktop-App als natives Menü). Strg+Z / ⌘Z macht einen Schritt rückgängig.
+- **Anleitung** (Hilfe → Anleitung …, **F1**): Kapitelliste mit Beschreibung aller Funktionen, Bildschirmfotos und Beispielen; „Beispielprojekt laden“ legt ein L-förmiges Dach mit zwei Gullys an. Inhalt: `src/ui/hilfe-inhalt.ts`, Bilder: `src/ui/hilfe-bilder/`.
 - **Ebenen** (oberster Eintrag = oberste Zeichenebene, Planunterlage ganz unten): Sichtbarkeit, Sperre und Deckkraft je Ebene, gespeichert in der Projektdatei.
 - **Dachaufbau:** je Dachfläche Dämmstärke im Mittel, min. Tiefpunkt und max. Hochpunkt (leer = keine Warnung); beim Setzen des ersten Ablaufs werden Tiefpunktdicke und Koten abgeleitet. Hebt man einen Ablauf von Hand an, ändern sich alle Höhen der Dachfläche sofort. Ist nur der min. Tiefpunkt gesetzt (ohne Dämmstärke im Mittel), gilt er sofort als Dämmdicke am Tiefpunkt (mindestens 2 cm).
 - **Eingaben in cm:** Dämmdicke, Tiefpunkt, Hochpunkt, Belagdicke (Dicke von Kies, Platten oder Gründach über der Abdichtung; verschiebt die Bezugshöhe der Anschlusshöhen, leer = 0) und Tiefenlage z der Abläufe, jeweils mit −/+ in 0,5-cm-Schritten.
